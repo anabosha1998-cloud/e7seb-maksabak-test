@@ -587,8 +587,8 @@
         const rows = missing.map(p=>({ id:p.id, user_id:currentUser.id, name:p.name, payload:p }));
         const { error:upErr } = await sb.from('products').upsert(rows);
         if(upErr){ syncMsg('معرفناش ننقل المنتجات: '+upErr.message); return; }
-        missing.forEach(p=>cloud.push(p));
       }
+      missing.forEach(p=>cloud.push(p));
     }
     products = cloud;
     persist();
