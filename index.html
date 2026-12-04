@@ -299,15 +299,15 @@
   <section id="page-ing" class="page">
     <div class="card">
       <h2>المكونات</h2>
-      <p class="hint">سعر كل مكون بيتحفظ لكل وحدة أساسية (جرام أو مللي أو قطعة). لما تغير السعر، تكلفة كل الوصفات المربوطة بيه بتتحدث لوحدها، والتاريخ بيتسجل.</p>
+      <p class="hint">اكتب سعر الشراء بالوحدة المعتادة: الدقيق والسكر بالكيلو، اللبن والزيت باللتر، البيض بالقطعة. في الوصفة اكتب الكمية بأي وحدة (200 جرام = 0.2 كيلو) والحساب بيتحول لوحده. لما تغير السعر، تكلفة كل الوصفات المربوطة بيه بتتحدث لوحدها، والتاريخ بيتسجل.</p>
       <div id="ing-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول» عشان تستخدم المكونات والوصفات.</div>
       <div id="ing-mode"></div>
       <div id="ing-body" style="display:none;">
         <div class="p1-grid">
           <div><label for="ing-new-name">اسم المكون</label><input id="ing-new-name" type="text" maxlength="120" placeholder="دقيق"></div>
-          <div><label for="ing-new-unit">الوحدة الأساسية</label><select id="ing-new-unit"></select></div>
-          <div><label for="ing-new-price">السعر للوحدة</label><input id="ing-new-price" type="number" min="0" step="any" placeholder="0"></div>
-          <div><label for="ing-new-min">الحد الأدنى</label><input id="ing-new-min" type="number" min="0" step="any" placeholder="0"></div>
+          <div><label for="ing-new-unit">نوع المكون</label><select id="ing-new-unit"></select></div>
+          <div><label for="ing-new-price" id="ing-new-price-l">السعر (ج لكل كيلو)</label><input id="ing-new-price" type="number" min="0" step="any" placeholder="0"></div>
+          <div><label for="ing-new-min" id="ing-new-min-l">الحد الأدنى</label><input id="ing-new-min" type="number" min="0" step="any" placeholder="0"></div>
         </div>
         <div class="btn-row"><button class="btn btn-primary" id="ing-add-btn">إضافة مكون</button></div>
         <div id="ing-add-status" class="p1-status"></div>
@@ -364,6 +364,10 @@
       <div class="btn-row">
         <button class="btn btn-ghost" onclick="doLogout()">تسجيل خروج</button>
       </div>
+      <h3 style="margin-top:18px;">نسخة احتياطية</h3>
+      <p class="hint">بتنزل ملف فيه بيانات مشروعك انت بس (المكونات والوصفات والمنتجات والتاريخ). مفيش فيه كلمة سر.</p>
+      <div class="btn-row"><button class="btn btn-primary" id="export-btn">تصدير نسخة احتياطية</button></div>
+      <p class="hint" id="export-msg" style="margin-top:10px;"></p>
       <p class="hint" id="sync-msg" style="margin-top:12px;"></p>
     </div>
   </section>
@@ -826,11 +830,28 @@
     });
   }
   function baseUnits(){ return S.units.filter(u => ['g','ml','pc'].includes(u.code)); }
+  // purchase unit shown to the user: flour/sugar per kg, milk/oil per litre, eggs per piece. Stored value stays per base unit.
+  const PU = { g:{ code:'kg', f:1000 }, ml:{ code:'l', f:1000 }, pc:{ code:'pc', f:1 } };
+  function puOf(baseUnitId){
+    const bu = unitById(baseUnitId); const m = bu && PU[bu.code];
+    if(!m) return { bu:bu, u:bu, f:1, name:bu ? bu.name_ar : '' };
+    const u = S.units.find(x => x.code === m.code) || bu;
+    return { bu:bu, u:u, f:m.f, name:u.name_ar };
+  }
+  const toPurchase = (v, f) => parseFloat((num(v) * f).toFixed(6));
+  const toBase = (v, f) => parseFloat((num(v) / f).toFixed(8));
+  function syncAddLabels(){
+    const p = puOf($('ing-new-unit').value);
+    $('ing-new-price-l').textContent = 'السعر (ج لكل ' + p.name + ')';
+    $('ing-new-min-l').textContent = 'الحد الأدنى (بال' + (p.bu ? p.bu.name_ar : '') + ')';
+  }
 
   function renderIngredients(){
     renderMode($('ing-mode'));
-    const sel = $('ing-new-unit'); clear(sel);
-    baseUnits().forEach(u => sel.appendChild(el('option', { value:u.id, text:u.name_ar })));
+    const sel = $('ing-new-unit'); const prevU = sel.value; clear(sel);
+    baseUnits().forEach(u => { const p = PU[u.code]; sel.appendChild(el('option', { value:u.id, text:(u.code === 'g' ? 'وزن (كيلو)' : u.code === 'ml' ? 'سائل (لتر)' : 'عدد (قطعة)') })); });
+    if(prevU) sel.value = prevU;
+    syncAddLabels();
     $('ing-add-btn').disabled = ro();
     const list = $('ing-list'); clear(list);
     const showArch = $('ing-show-arch').checked;
@@ -840,27 +861,26 @@
   }
 
   function ingRow(i){
-    const bu = unitById(i.base_unit_id);
+    const bu = unitById(i.base_unit_id); const pu = puOf(i.base_unit_id);
     const st = el('div', { class:'p1-status' });
     const box = el('div', { class:'p1-row' });
     box.appendChild(el('div', { class:'top' }, [
       el('span', { class:'nm', text:i.name + (i.archived_at ? ' (مؤرشف)' : '') }),
-      el('span', { class:'sub', text:'السعر: ' + fmtP(i.current_price) + ' ج لكل ' + (bu ? bu.name_ar : '') })
+      el('span', { class:'sub', text:'السعر: ' + fmtP(toPurchase(i.current_price, pu.f)) + ' ج لكل ' + pu.name })
     ]));
-    box.appendChild(el('div', { class:'sub', text:'الحد الأدنى: ' + fmtP(i.min_stock) }));
+    box.appendChild(el('div', { class:'sub', text:'الحد الأدنى: ' + fmtP(i.min_stock) + ' ' + (bu ? bu.name_ar : '') }));
     if(!i.archived_at){
       // price change
-      const priceIn = el('input', { type:'number', min:'0', step:'any', placeholder:'السعر الجديد' });
-      const unitSel = el('select'); S.units.filter(u => bu && u.kind === bu.kind).forEach(u => { const o = el('option', { value:u.id, text:u.name_ar }); if(bu && u.id === bu.id) o.selected = true; unitSel.appendChild(o); });
+      const priceIn = el('input', { type:'number', min:'0', step:'any', placeholder:'السعر الجديد (ج لكل ' + pu.name + ')' });
       const reason = el('input', { type:'text', maxlength:'200', placeholder:'السبب (اختياري)' });
       const kh = { key:null };
       const btn = el('button', { class:'btn btn-primary', text:'تغيير السعر', on:{ click: async () => {
         const v = priceIn.value.trim();
         if(v === '' || num(v) < 0){ setStatus(st, 'err', 'اكتب سعر صحيح.'); return; }
-        await runOp(st, kh, key => sb().rpc('set_ingredient_price', { p_ingredient:i.id, p_price:num(v), p_unit:unitSel.value, p_key:key, p_reason: reason.value.trim() || null }), refreshAll);
+        await runOp(st, kh, key => sb().rpc('set_ingredient_price', { p_ingredient:i.id, p_price:toBase(v, pu.f), p_unit:i.base_unit_id, p_key:key, p_reason: reason.value.trim() || null }), refreshAll);
       } } });
       btn.disabled = ro();
-      box.appendChild(el('details', { class:'p1-d' }, [el('summary', { text:'تغيير السعر' }), el('div', { class:'p1-grid' }, [priceIn, unitSel, reason]), btn]));
+      box.appendChild(el('details', { class:'p1-d' }, [el('summary', { text:'تغيير السعر' }), el('div', { class:'p1-grid' }, [priceIn, reason]), btn]));
       // name / min stock
       const nameIn = el('input', { type:'text', maxlength:'120', value:i.name });
       const minIn = el('input', { type:'number', min:'0', step:'any', value:String(num(i.min_stock)) });
@@ -881,8 +901,8 @@
       clear(hist);
       if(r.error){ hist.appendChild(el('div', { class:'sub', text:'معرفناش نجيب التاريخ.' })); return; }
       if(!r.data.length){ hist.appendChild(el('div', { class:'sub', text:'مفيش تغييرات لسه.' })); return; }
-      const t = el('table', { class:'p1-hist' }, [el('tr', null, [el('th', { text:'التاريخ' }), el('th', { text:'من' }), el('th', { text:'إلى' }), el('th', { text:'السبب' })])]);
-      r.data.forEach(h => t.appendChild(el('tr', null, [el('td', { text:new Date(h.created_at).toLocaleString('ar-EG') }), el('td', { text:h.old_price == null ? '-' : fmtP(h.old_price) }), el('td', { text:fmtP(h.new_price) }), el('td', { text:h.reason || '' })])));
+      const t = el('table', { class:'p1-hist' }, [el('tr', null, [el('th', { text:'التاريخ' }), el('th', { text:'من (ج/' + pu.name + ')' }), el('th', { text:'إلى (ج/' + pu.name + ')' }), el('th', { text:'السبب' })])]);
+      r.data.forEach(h => t.appendChild(el('tr', null, [el('td', { text:new Date(h.created_at).toLocaleString('ar-EG') }), el('td', { text:h.old_price == null ? '-' : fmtP(toPurchase(h.old_price, pu.f)) }), el('td', { text:fmtP(toPurchase(h.new_price, pu.f)) }), el('td', { text:h.reason || '' })])));
       hist.appendChild(t);
     });
     box.appendChild(d);
@@ -909,7 +929,8 @@
     const st = $('ing-add-status');
     const name = $('ing-new-name').value.trim();
     if(!name){ setStatus(st, 'err', 'اكتب اسم المكون.'); return; }
-    const price = num($('ing-new-price').value), min = num($('ing-new-min').value);
+    const pu0 = puOf($('ing-new-unit').value);
+    const price = toBase($('ing-new-price').value, pu0.f), min = num($('ing-new-min').value);
     if(price < 0 || min < 0){ setStatus(st, 'err', 'الأرقام لازم تبقى صفر أو أكتر.'); return; }
     const ok = await runOp(st, addKey, key => sb().rpc('create_ingredient', { p_business:S.biz, p_name:name, p_base_unit:$('ing-new-unit').value, p_price:price, p_min_stock:min, p_key:key }), refreshAll);
     if(ok){ $('ing-new-name').value = ''; $('ing-new-price').value = ''; $('ing-new-min').value = ''; }
@@ -1037,10 +1058,17 @@
       if(h.error || !h.data.length){ hist.appendChild(el('div', { class:'sub', text:'مفيش لقطات.' })); return; }
       const ids = h.data.map(x => x.change_id).filter(Boolean);
       let logs = {};
-      if(ids.length){ const l = await sb().from('cost_change_log').select('id,change_type,old_value,new_value').in('id', ids); (l.data || []).forEach(x => { logs[x.id] = x; }); }
+      if(ids.length){ const l = await sb().from('cost_change_log').select('id,change_type,old_value,new_value,row_id').in('id', ids); (l.data || []).forEach(x => { logs[x.id] = x; }); }
+      const fmtChange = lg => {
+        if(lg.change_type === 'ingredient_price'){
+          const ing = ingById(lg.row_id); const pu = ing ? puOf(ing.base_unit_id) : null;
+          if(pu){ const cv = v => v == null || v === '' ? '-' : fmtP(toPurchase(v, pu.f)); return cv(lg.old_value) + ' ← ' + cv(lg.new_value) + ' ج/' + pu.name; }
+        }
+        return (lg.old_value || '-') + ' ← ' + (lg.new_value || '-');
+      };
       const labels = { ingredient_price:'سعر مكون', recipe_item_qty:'كمية مكون', recipe_item_waste:'هالك', recipe_yield:'كمية الإنتاج', recipe_item_set:'بند وصفة', product_packaging:'تغليف', product_other_costs:'تكاليف أخرى', product_recipe_link:'ربط منتج' };
       const t = el('table', { class:'p1-hist' }, [el('tr', null, [el('th', { text:'التاريخ' }), el('th', { text:'السبب' }), el('th', { text:'قبل ← بعد' }), el('th', { text:'تكلفة القطعة' })])]);
-      h.data.forEach(x => { const lg = logs[x.change_id]; t.appendChild(el('tr', null, [el('td', { text:new Date(x.created_at).toLocaleString('ar-EG') }), el('td', { text: lg ? (labels[lg.change_type] || lg.change_type) : 'أول حساب' }), el('td', { text: lg ? ((lg.old_value || '-') + ' ← ' + (lg.new_value || '-')) : '' }), el('td', { text:fmtM(x.unit_cost) + ' ج' + (x.product_name ? ' (' + x.product_name + ')' : '') })])); });
+      h.data.forEach(x => { const lg = logs[x.change_id]; t.appendChild(el('tr', null, [el('td', { text:new Date(x.created_at).toLocaleString('ar-EG') }), el('td', { text: lg ? (labels[lg.change_type] || lg.change_type) : 'أول حساب' }), el('td', { text: lg ? fmtChange(lg) : '' }), el('td', { text:fmtM(x.unit_cost) + ' ج' + (x.product_name ? ' (' + x.product_name + ')' : '') })])); });
       hist.appendChild(t);
     });
     box.appendChild(d);
@@ -1051,6 +1079,33 @@
     box.appendChild(el('div', { class:'p1-actions' }, [ab]));
     box.appendChild(st);
     return box;
+  }
+
+  /* ================= export backup ================= */
+  async function exportBackup(){
+    const msg = $('export-msg'), btn = $('export-btn');
+    const say = (k, t) => { msg.className = 'hint p1-status ' + k; msg.textContent = t; };
+    const c = sb();
+    if(!c){ say('err', 'مفيش اتصال بالإنترنت دلوقتي.'); return; }
+    if(!navigator.onLine){ say('err', 'مفيش إنترنت. جرب تاني لما النت يرجع.'); return; }
+    btn.disabled = true; say('wait', 'بنجهز النسخة الاحتياطية...');
+    try {
+      if(!S.biz){ const w = await c.rpc('ensure_workspace'); if(w.error) throw w.error; S.biz = w.data; }
+      const r = await c.rpc('export_project', { p_business:S.biz });
+      if(r.error) throw r.error;
+      const file = r.data;
+      if(!file || !file.data || !file.manifest) throw new Error('الملف رجع ناقص');
+      const rows = Object.keys(file.manifest).reduce((a, k) => a + (file.manifest[k].rows || 0), 0);
+      const blob = new Blob([JSON.stringify(file, null, 2)], { type:'application/json' });
+      const url = URL.createObjectURL(blob);
+      const d = new Date(); const pad = n => String(n).padStart(2, '0');
+      const name = 'e7seb-maksabak-backup-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      say('ok', 'تم تنزيل النسخة الاحتياطية ✓ (' + name + ' · ' + rows + ' صف). احتفظ بالملف في مكان آمن.');
+    } catch(e) {
+      say('err', 'معرفناش نصدّر النسخة: ' + friendlyError(e) + ' (جرب تاني)');
+    } finally { btn.disabled = false; }
   }
 
   /* ================= wiring ================= */
@@ -1068,8 +1123,10 @@
     }
   }
   $('ing-add-btn').addEventListener('click', addIngredient);
+  $('ing-new-unit').addEventListener('change', syncAddLabels);
   $('ing-show-arch').addEventListener('change', renderIngredients);
   $('rec-show-arch').addEventListener('change', renderRecipes);
+  $('export-btn').addEventListener('click', exportBackup);
   $('rec-new-additem').addEventListener('click', () => { draftItems.push({ ing:'', qty:'', unit:null, waste:'0' }); renderDraft(); });
   $('rec-create-btn').addEventListener('click', createRecipe);
   window.addEventListener('offline', () => { document.querySelectorAll('.p1-status').forEach(n => { if(n.className.indexOf('wait') >= 0) setStatus(n, 'err', 'النت اتقطع.'); }); });
