@@ -182,6 +182,8 @@
       <button id="nav-rec" onclick="showPage('rec')">الوصفات</button>
       <button id="nav-stock" onclick="showPage('stock')">المخزن والمشتريات</button>
       <button id="nav-sales" onclick="showPage('sales')">المبيعات والعملاء</button>
+      <button id="nav-exp" onclick="showPage('expenses')">المصروفات</button>
+      <button id="nav-rep" onclick="showPage('reports')">التقارير</button>
       <button id="nav-account" onclick="showPage('account')">دخول</button>
     </nav>
   </div>
@@ -361,6 +363,24 @@
     <div id="sales-body" style="display:none;"></div>
   </section>
 
+  <!-- ========== EXPENSES (phase 4) ========== -->
+  <section id="page-expenses" class="page">
+    <div class="card"><h2>المصروفات</h2>
+      <p class="hint">سجّل مصروف مدفوع أو مستحق. المصروف المسجل بيقلل الربح بعد المصروفات، والمدفوع بس هو اللي بيطلع من الخزنة.</p>
+      <div id="expenses-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول».</div>
+    </div>
+    <div id="expenses-body" style="display:none;"></div>
+  </section>
+
+  <!-- ========== REPORTS (phase 4) ========== -->
+  <section id="page-reports" class="page">
+    <div class="card"><h2>التقارير</h2>
+      <p class="hint">الأرباح بعد المصروفات المسجلة، قيمة المخزون، والحركة النقدية — مع تصدير CSV.</p>
+      <div id="reports-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول».</div>
+    </div>
+    <div id="reports-body" style="display:none;"></div>
+  </section>
+
   <section id="page-account" class="page">
     <div class="card" id="auth-logged-out">
       <h2><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg> حسابك</h2>
@@ -395,9 +415,10 @@
 
 <footer id="foot-note">احسب مكسبك — نسخة أولى تجريبية · وضع الضيف: بياناتك متسجلة على جهازك فقط</footer>
 
-<script src="js/p0-calc.js?v=53"></script>
-<script src="js/p1.js?v=53"></script>
-<script src="js/p2.js?v=53"></script>
-<script src="js/p3.js?v=53"></script>
+<script src="js/p0-calc.js?v=54"></script>
+<script src="js/p1.js?v=54"></script>
+<script src="js/p2.js?v=54"></script>
+<script src="js/p3.js?v=54"></script>
+<script src="js/p4.js?v=54"></script>
 </body>
 </html>
