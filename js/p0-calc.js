@@ -229,12 +229,12 @@
       inEl.style.display=''; outEl.style.display='none';
       document.getElementById('account-email').textContent = 'مسجل دخولك بالإيميل: ' + currentUser.email;
       navBtn.textContent = 'حسابي';
-      foot.textContent = 'احسب مكسبك — نسخة أولى تجريبية · بياناتك محفوظة على الإنترنت وبتفتح من أي جهاز';
+      foot.textContent = 'احسب مكسبك © 2026 · بياناتك محفوظة على الإنترنت وبتفتح من أي جهاز';
       dh.textContent = 'كل منتجاتك محفوظة على الإنترنت وبتفتح من أي جهاز بتسجل منه دخولك. اضغط «تعديل» عشان تفتح المنتج في الحاسبة وتغير فيه.';
     } else {
       inEl.style.display='none'; outEl.style.display='';
       navBtn.textContent = 'دخول';
-      foot.textContent = 'احسب مكسبك — نسخة أولى تجريبية · وضع الضيف: بياناتك متسجلة على جهازك فقط';
+      foot.textContent = 'احسب مكسبك © 2026 · وضع الضيف: بياناتك متسجلة على جهازك فقط';
       dh.textContent = 'كل منتجاتك المحفوظة على الجهاز ده. اضغط «تعديل» عشان تفتح المنتج في الحاسبة وتغير فيه. ولو سجلت دخولك من صفحة «حسابك» منتجاتك هتتحفظ على الإنترنت وتفتح من أي جهاز.';
     }
   }
