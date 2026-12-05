@@ -38,6 +38,11 @@
   const field = (label, node) => el('div', null, [el('label', { text:label }), node]);
   const inp = (type, ph, extra) => el('input', Object.assign({ type, placeholder:ph || '' }, extra || {}));
   const card = (title, kids) => el('div', { class:'card' }, [el('h2', { text:title })].concat(kids));
+  const goIngredients = () => { if(window.showPage) window.showPage('ing'); };
+  const emptyIngsCard = (what) => card(what, [
+    el('p', { class:'hint', id:'no-ings-msg', text:'لسه مفيش مكونات مسجلة في مشروعك. المكونات هي أساس كل حاجة: الشراء والوصفات والمخزون والرصيد الافتتاحي، فابدأ بإضافة مكون واحد على الأقل.' }),
+    el('div', { class:'btn-row' }, [el('button', { class:'btn btn-primary', id:'go-ing', text:'روح ضيف مكون من «المكونات»', on:{ click: goIngredients } })])
+  ]);
   const accBal = id => T.pays.filter(p => p.account_id === id).reduce((a, p) => a + num(p.amount), 0);
   const stockOf = id => T.stock.find(s => s.ingredient_id === id);
   const activeIngs = () => S.ings.filter(i => !i.archived_at);
@@ -68,6 +73,7 @@
   const purKey = { key:null };
   let draft = [{ ing:'', qty:'', unit:'', total:'' }];
   function viewPurchase(root){
+    if(!activeIngs().length){ root.appendChild(emptyIngsCard('فاتورة شراء')); return; }
     const sup = sel([['', 'من غير مورد']].concat(T.sups.filter(s => !s.archived_at).map(s => [s.id, s.name])), '', { id:'pur-sup' });
     const date = inp('date', '', { id:'pur-date', value:cairoToday(), max:cairoToday() });
     const disc = inp('number', '0', { id:'pur-disc', min:0, step:'any', value:'0' }), ship = inp('number', '0', { id:'pur-ship', min:0, step:'any', value:'0' });
@@ -155,6 +161,7 @@
   /* ---------- stock ---------- */
   const openKey = {};
   function viewStock(root){
+    if(!activeIngs().length){ root.appendChild(emptyIngsCard('المخزون')); return; }
     const tb = el('table', { class:'p2-tbl', id:'stock-tbl' }); tb.appendChild(el('tr', null, ['المكون', 'الرصيد', 'القيمة (ج)', 'متوسط التكلفة', 'الحد الأدنى', ''].map(h => el('th', { text:h }))));
     activeIngs().forEach(i => {
       const f = pu(i).f, s = stockOf(i.id), qb = s ? num(s.qty) : 0, q = qb / f, v = s ? num(s.value) : 0, low = qb < num(i.min_stock);
@@ -167,9 +174,13 @@
     const ing = sel([['', 'اختار مكون']].concat(fresh.map(i => [i.id, i.name])), '', { id:'open-ing' }), q = inp('number', 'الكمية', { id:'open-qty', min:0, step:'any' }), v = inp('number', 'إجمالي القيمة (ج)', { id:'open-val', min:0, step:'any' }), st = el('div', { class:'p1-status', id:'open-status' }), uS = el('select', { id:'open-unit' });
     function uFill(){ clear(uS); const i = ingById(ing.value); if(i) unitsFor(i).forEach(u => { const o = el('option', { value:u.id, text:u.name_ar }); if(u.id === pu(i).u.id) o.selected = true; uS.appendChild(o); }); }
     ing.addEventListener('change', uFill); uFill();
-    root.appendChild(card('رصيد افتتاحي', [el('p', { class:'hint', text:'بيتسجل مرة واحدة لكل مكون وقبل أي حركة تانية.' }), el('div', { class:'p1-grid' }, [field('المكون', ing), field('الكمية', q), field('الوحدة', uS), field('إجمالي القيمة', v)]),
-      el('div', { class:'btn-row' }, [el('button', { class:'btn btn-primary', id:'open-save', text:'تسجيل الرصيد الافتتاحي', on:{ click: async () => { if(!ing.value || !(num(q.value) > 0)){ setStatus(st, 'err', 'اختار مكون واكتب كمية'); return; } openKey[ing.value] = openKey[ing.value] || { key:null };
-        await runOp(st, openKey[ing.value], key => sb().rpc('set_opening_stock', { p_ingredient:ing.value, p_branch:null, p_qty:num(q.value), p_unit:uS.value, p_total_value:num(v.value), p_date:null, p_key:key }), refresh); } } })]), st]));
+    if(!fresh.length){
+      root.appendChild(card('رصيد افتتاحي', [el('p', { class:'hint', id:'open-none', text:'كل المكونات عندها رصيد أو حركة مسجلة بالفعل، والرصيد الافتتاحي بيتسجل مرة واحدة لكل مكون قبل أي حركة. لو محتاج تعدّل رصيد، استخدم «جرد».' })]));
+    } else {
+      root.appendChild(card('رصيد افتتاحي', [el('p', { class:'hint', text:'بيتسجل مرة واحدة لكل مكون وقبل أي حركة تانية.' }), el('div', { class:'p1-grid' }, [field('المكون', ing), field('الكمية', q), field('الوحدة', uS), field('إجمالي القيمة', v)]),
+        el('div', { class:'btn-row' }, [el('button', { class:'btn btn-primary', id:'open-save', text:'تسجيل الرصيد الافتتاحي', on:{ click: async () => { if(!ing.value || !(num(q.value) > 0)){ setStatus(st, 'err', 'اختار مكون واكتب كمية'); return; } openKey[ing.value] = openKey[ing.value] || { key:null };
+          await runOp(st, openKey[ing.value], key => sb().rpc('set_opening_stock', { p_ingredient:ing.value, p_branch:null, p_qty:num(q.value), p_unit:uS.value, p_total_value:num(v.value), p_date:null, p_key:key }), refresh); } } })]), st]));
+    }
     // adjustments
     const aI = sel([['', 'اختار مكون']].concat(activeIngs().map(i => [i.id, i.name])), '', { id:'adj-ing' }), aK = sel(Object.keys(kinds).map(k => [k, kinds[k]]), 'waste', { id:'adj-kind' }), aQ = inp('number', 'الكمية', { id:'adj-qty', min:0, step:'any' }), aU = el('select', { id:'adj-unit' }), aR = inp('text', 'السبب (إجباري)', { id:'adj-reason', maxlength:300 }), aS = el('div', { class:'p1-status', id:'adj-status' }), ak = { key:null };
     function aFill(){ clear(aU); const i = ingById(aI.value); if(i) unitsFor(i).forEach(u => { const o = el('option', { value:u.id, text:u.name_ar }); if(u.id === pu(i).u.id) o.selected = true; aU.appendChild(o); }); }
