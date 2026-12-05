@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>احسب مكسبك — حاسبة تكلفة وربح المنتجات</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#ffffff; --ink:#1d2433; --muted:#6b7280;
+    --brand:#0f766e; --brand-dark:#115e59; --brand-soft:#e6f4f2;
+    --gold:#b45309; --gold-soft:#fdf3e3; --red:#b91c1c; --red-soft:#fdecec;
+    --line:#e7e3da; --radius:16px;
+    --shadow:0 2px 10px rgba(20,30,50,.06), 0 10px 30px rgba(20,30,50,.05);
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:"Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", Arial, sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.7; font-size:16px;
+  }
+  .wrap{max-width:960px; margin:0 auto; padding:0 16px;}
+
+  /* ===== Header / nav ===== */
+  header{
+    position:sticky; top:0; z-index:50; background:rgba(255,255,255,.92);
+    backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex; align-items:center; justify-content:space-between; height:60px;}
+  .logo{display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; color:var(--brand-dark);}
+  .logo .mark{
+    width:36px; height:36px; border-radius:10px; background:var(--brand);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-size:19px;
+  }
+  .nav-links{display:flex; gap:4px;}
+  .nav-links button{
+    border:0; background:none; cursor:pointer; font-family:inherit; font-size:15px;
+    padding:8px 14px; border-radius:10px; color:var(--muted); font-weight:600;
+  }
+  .nav-links button.active{background:var(--brand-soft); color:var(--brand-dark);}
+  .nav-links button:hover{background:var(--brand-soft);}
+
+  /* ===== Pages ===== */
+  .page{display:none; padding:28px 0 64px;}
+  .page.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  /* ===== Hero (home) ===== */
+  .hero{
+    text-align:center; padding:44px 20px 36px; background:linear-gradient(160deg,#0f766e,#134e4a);
+    color:#fff; border-radius:24px; margin-top:8px;
+  }
+  .hero h1{font-size:30px; font-weight:800; margin-bottom:10px;}
+  .hero p{font-size:17px; opacity:.92; max-width:560px; margin:0 auto 22px;}
+  .hero .cta{
+    display:inline-block; background:#fff; color:var(--brand-dark); font-weight:800;
+    padding:12px 30px; border-radius:14px; border:0; cursor:pointer; font-size:17px; font-family:inherit;
+  }
+  .features{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-top:22px;}
+  .feature{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow);}
+  .feature .ico{font-size:26px; margin-bottom:8px;}
+  .feature h3{font-size:17px; margin-bottom:6px;}
+  .feature p{font-size:14px; color:var(--muted);}
+  .how{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:24px; margin-top:22px; box-shadow:var(--shadow);}
+  .how h2{font-size:20px; margin-bottom:14px;}
+  .how ol{padding-right:22px; color:#374151;}
+  .how li{margin-bottom:8px;}
+
+  /* ===== Cards & forms ===== */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-bottom:18px;}
+  .card h2{font-size:18px; margin-bottom:4px; display:flex; align-items:center; gap:8px;}
+  .card .hint{font-size:13.5px; color:var(--muted); margin-bottom:14px;}
+  label{display:block; font-size:14px; font-weight:700; margin-bottom:5px;}
+  input, select{
+    width:100%; padding:11px 13px; border:1.5px solid var(--line); border-radius:11px;
+    font-family:inherit; font-size:15.5px; background:#fff; color:var(--ink);
+  }
+  input:focus, select:focus{outline:2px solid var(--brand-soft); border-color:var(--brand);}
+  input[type=number]{direction:ltr; text-align:right;}
+
+  table.items{width:100%; border-collapse:collapse;}
+  table.items th{font-size:12.5px; color:var(--muted); text-align:right; padding:4px 6px; font-weight:700;}
+  table.items td{padding:4px 6px; vertical-align:middle;}
+  table.items .num{width:110px;}
+  table.items .rowtotal{width:92px; font-weight:700; font-size:14.5px; color:var(--brand-dark); white-space:nowrap;}
+  table.items .unit-cell{white-space:nowrap;}
+  table.items .unit-cell input{width:100%; min-width:0;}
+  table.items .unit-cell select{width:100%; margin-top:3px; font-size:11.5px; padding:2px 2px; border:1px solid #d5dde3; border-radius:6px; background:#fff; color:#33414b;}
+  table.items .pu-hint{display:block; font-size:11px; color:#6b7c86; margin-top:3px; white-space:nowrap;}
+  table.items .rowtotal.unit-bad{color:#c0392b; font-size:11.5px;}
+  .del-btn{
+    border:0; background:var(--red-soft); color:var(--red); width:30px; height:30px;
+    border-radius:9px; cursor:pointer; font-size:15px; line-height:1;
+  }
+  .add-btn{
+    border:1.5px dashed var(--brand); background:var(--brand-soft); color:var(--brand-dark);
+    padding:9px 16px; border-radius:11px; cursor:pointer; font-family:inherit; font-weight:700; font-size:14.5px;
+    margin-top:8px;
+  }
+  .btn{
+    border:0; cursor:pointer; font-family:inherit; font-weight:800; border-radius:12px; font-size:16px;
+    padding:12px 22px;
+  }
+  .btn-primary{background:var(--brand); color:#fff;}
+  .btn-primary:hover{background:var(--brand-dark);}
+  .btn-ghost{background:#fff; color:var(--brand-dark); border:1.5px solid var(--line);}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;}
+
+  /* ===== Results ===== */
+  .results{background:linear-gradient(160deg,#0f766e,#134e4a); color:#fff; border-radius:var(--radius); padding:22px; box-shadow:var(--shadow);}
+  .results h2{font-size:17px; margin-bottom:14px; opacity:.95;}
+  .res-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px;}
+  .res-box{background:rgba(255,255,255,.12); border-radius:13px; padding:12px 14px;}
+  .res-box .lbl{font-size:12.5px; opacity:.85; margin-bottom:2px;}
+  .res-box .val{font-size:21px; font-weight:800; white-space:nowrap;}
+  .res-box.profit-good{background:#fef08a; color:#713f12;}
+  .res-box.profit-bad{background:#fecaca; color:#7f1d1d;}
+  .margin-note{margin-top:12px; font-size:14px; opacity:.92;}
+
+  /* ===== Dashboard ===== */
+  .dash-empty{text-align:center; color:var(--muted); padding:36px 10px;}
+  .prod-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px;
+    margin-bottom:10px; box-shadow:var(--shadow);
+  }
+  .prod-row .name{font-weight:800; font-size:16.5px;}
+  .prod-row .meta{font-size:13px; color:var(--muted);}
+  .prod-row .nums{text-align:left; font-size:14px; white-space:nowrap;}
+  .prod-row .nums .p{font-weight:800;}
+  .pos{color:var(--brand-dark);} .neg{color:var(--red);}
+  .mini-btn{border:0; cursor:pointer; border-radius:9px; padding:6px 12px; font-family:inherit; font-size:13px; font-weight:700; margin-inline-start:6px;}
+  .mini-edit{background:var(--brand-soft); color:var(--brand-dark);}
+  .mini-del{background:var(--red-soft); color:var(--red);}
+  .dash-total{background:var(--gold-soft); border:1px solid #f0dcbb; border-radius:14px; padding:14px 18px; font-weight:700; color:var(--gold); margin-bottom:16px;}
+
+  footer{text-align:center; color:var(--muted); font-size:13px; padding:24px 0 32px;}
+
+  /* ===== Inline SVG icons (render on any device, no emoji font needed) ===== */
+  svg.ic{fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+  .logo .mark svg{width:20px; height:20px;}
+  .feature .ico{width:44px; height:44px; border-radius:12px; background:var(--brand-soft); color:var(--brand-dark); display:flex; align-items:center; justify-content:center; margin-bottom:10px;}
+  .feature .ico svg{width:24px; height:24px;}
+  .card h2 svg, .how h2 svg, .results h2 svg{width:20px; height:20px; vertical-align:-3px; margin-inline-end:6px;}
+  .btn svg{width:18px; height:18px; vertical-align:-3px; margin-inline-end:6px;}
+  .mini-btn svg{width:13px; height:13px; vertical-align:-2px; margin-inline-end:4px;}
+  .dash-empty svg{width:40px; height:40px; color:#c9c2b4; display:block; margin:0 auto 10px;}
+
+  @media (max-width:560px){
+    .hero h1{font-size:24px;}
+    .nav-links button{padding:8px 9px; font-size:13.5px;}
+    table.items .num{width:84px;}
+    .res-box .val{font-size:18px;}
+    .prod-row{flex-direction:column; align-items:stretch;}
+    .prod-row .nums{text-align:right;}
+  }
+
+  /* ===== Phase 1: ingredients / recipes ===== */
+  @media (max-width:560px){ .nav{height:auto; flex-wrap:wrap; padding:6px 0;} .nav-links{flex-wrap:wrap; width:100%; justify-content:center;} }
+  .p1-banner{background:var(--gold-soft); color:var(--gold); border:1px solid #f1d9b0; border-radius:12px; padding:10px 14px; margin-bottom:14px; font-weight:700;}
+  .p1-banner.ro{background:var(--red-soft); color:var(--red); border-color:#f3c3c3;}
+  .p1-row{border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; background:#fff;}
+  .p1-row .top{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline;}
+  .p1-row .nm{font-weight:800; overflow-wrap:anywhere;}
+  .p1-row .sub{font-size:13.5px; color:var(--muted); overflow-wrap:anywhere;}
+  .p1-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:10px;}
+  .p1-status{font-size:13.5px; margin:8px 0; min-height:20px;}
+  .p1-status.ok{color:var(--brand-dark);} .p1-status.err{color:var(--red);} .p1-status.wait{color:var(--gold);}
+  .p1-hist{width:100%; border-collapse:collapse; font-size:13px; margin-top:6px;}
+  .p1-hist td,.p1-hist th{border-bottom:1px solid var(--line); padding:4px 6px; text-align:right; overflow-wrap:anywhere;}
+  .p1-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
+  .p1-actions .btn{padding:8px 14px; font-size:14px;}
+  details.p1-d{margin-top:8px;} details.p1-d summary{cursor:pointer; font-weight:700; color:var(--brand-dark);}
+  .p1-it{display:grid; grid-template-columns:1fr; gap:6px; border-top:1px dashed var(--line); padding:8px 0;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo"><span class="mark"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="9" y1="7.5" x2="15" y2="7.5"/><line x1="9" y1="12" x2="9.01" y2="12"/><line x1="12" y1="12" x2="12.01" y2="12"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="9" y1="15.5" x2="9.01" y2="15.5"/><line x1="12" y1="15.5" x2="12.01" y2="15.5"/><line x1="15" y1="15.5" x2="15.01" y2="15.5"/></svg></span> احسب مكسبك</div>
+    <nav class="nav-links">
+      <button id="nav-home" class="active" onclick="showPage('home')">الرئيسية</button>
+      <button id="nav-calc" onclick="showPage('calc')">حاسبة التكلفة</button>
+      <button id="nav-dash" onclick="showPage('dash')">منتجاتي</button>
+      <button id="nav-ing" onclick="showPage('ing')">المكونات</button>
+      <button id="nav-rec" onclick="showPage('rec')">الوصفات</button>
+      <button id="nav-stock" onclick="showPage('stock')">المخزن والمشتريات</button>
+      <button id="nav-sales" onclick="showPage('sales')">المبيعات والعملاء</button>
+      <button id="nav-expenses" onclick="showPage('expenses')">المصروفات</button>
+      <button id="nav-reports" onclick="showPage('reports')">التقارير</button>
+      <button id="nav-account" onclick="showPage('account')">دخول</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ========== HOME ========== -->
+  <section id="page-home" class="page active">
+    <div class="hero">
+      <h1>اعرف مكسبك الحقيقي من كل منتج</h1>
+      <p>«احسب مكسبك» بيساعد أصحاب المطاعم والكافيهات والمشروعات المنزلية يحسبوا تكلفة منتجاتهم بدقة، ويعرفوا سعر البيع المناسب والربح وهامش الربح، من غير إكسل ولا حسابات معقدة.</p>
+      <button class="cta" onclick="showPage('calc')">ابدأ احسب دلوقتي ←</button>
+    </div>
+
+    <div class="features">
+      <div class="feature"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><line x1="9.5" y1="8" x2="14.5" y2="8"/><line x1="9.5" y1="12" x2="14.5" y2="12"/></svg></div><h3>تكلفة دقيقة</h3><p>ادخل المكونات والكميات والتغليف والمصاريف الإضافية، والموقع يجمع لك إجمالي التكلفة تلقائياً.</p></div>
+      <div class="feature"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.5"/><line x1="6.5" y1="10" x2="6.51" y2="10"/><line x1="17.5" y1="14" x2="17.51" y2="14"/></svg></div><h3>سعر بيع صح</h3><p>حدد هامش الربح اللي نفسك فيه، والموقع يقترح لك سعر البيع المناسب فوراً.</p></div>
+      <div class="feature"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="20"/><rect x="6" y="12" width="3.4" height="8"/><rect x="11.3" y="8" width="3.4" height="12"/><rect x="16.6" y="5" width="3.4" height="15"/></svg></div><h3>ربح واضح</h3><p>شوف ربحك وهامش الربح لكل منتج، وقارن بين منتجاتك كلها من لوحة واحدة.</p></div>
+      <div class="feature"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><line x1="10.5" y1="18" x2="13.5" y2="18"/></svg></div><h3>بيشتغل في أي مكان</h3><p>من الموبايل أو الكمبيوتر. سجل دخولك ومنتجاتك تتحفظ على الإنترنت وتفتح من أي جهاز، أو استخدمه من غير حساب وهتفضل محفوظة على جهازك.</p></div>
+    </div>
+
+    <div class="how">
+      <h2>بتشتغل إزاي؟</h2>
+      <ol>
+        <li>افتح صفحة «حاسبة التكلفة» واكتب اسم المنتج.</li>
+        <li>ضيف المكونات: سعر الوحدة والكمية اللي بتستخدمها في المنتج الواحد.</li>
+        <li>ضيف تكلفة التغليف (علبة، كيس، كوباية...) وأي مصاريف إضافية زي العمالة أو الكهربا أو التوصيل.</li>
+        <li>حدد هامش الربح اللي عايزه، أو اكتب سعر البيع الحالي، وهتشوف التكلفة والربح والهامش فوراً.</li>
+        <li>احفظ المنتج، وارجع لصفحة «منتجاتي» تشوف كل منتجاتك وأرباحها.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ========== CALCULATOR ========== -->
+  <section id="page-calc" class="page">
+    <div class="card">
+      <h2><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg> بيانات المنتج</h2>
+      <p class="hint">اكتب اسم المنتج وضيف مكوناته. كل الأرقام بالجنيه المصري.</p>
+      <label for="prod-name">اسم المنتج</label>
+      <input id="prod-name" type="text" placeholder="مثال: ساندوتش فراخ بانيه">
+    </div>
+
+    <div class="card">
+      <h2><svg class="ic" viewBox="0 0 24 24"><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/><circle cx="5.5" cy="6" r="1"/><circle cx="5.5" cy="12" r="1"/><circle cx="5.5" cy="18" r="1"/></svg> المكونات</h2>
+      <p class="hint">لكل مكون: اكتب السعر اللي بتشتريه بيه (الدقيق 12 جنيه الكيلو، البيض 3.5 جنيه للقطعة)، والكمية اللي بتستخدمها واختار وحدتها. مثال: سعر الكيلو 12 والكمية 50 جرام = 0.60 جنيه.</p>
+      <table class="items" id="ing-table">
+        <thead><tr><th>المكون</th><th class="num">سعر الوحدة</th><th class="num">الكمية</th><th class="rowtotal">التكلفة</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="add-btn" onclick="addRow('ing')">＋ ضيف مكون</button>
+    </div>
+
+    <div class="card">
+      <h2><svg class="ic" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4v8l-9 4-9-4z"/><path d="M3 8l9 4 9-4"/><line x1="12" y1="12" x2="12" y2="20"/></svg> التغليف</h2>
+      <p class="hint">تكلفة العلبة أو الكيس أو الكوباية... أي حاجة بتتعبّى فيها المنتج.</p>
+      <table class="items" id="pack-table">
+        <thead><tr><th>البند</th><th class="num">التكلفة</th><th class="rowtotal"></th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="add-btn" onclick="addRow('pack')">＋ ضيف بند تغليف</button>
+    </div>
+
+    <div class="card">
+      <h2><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 1 3.5 10.9c-.8.6-1.5 1.3-1.5 2.1h-4c0-.8-.7-1.5-1.5-2.1A6 6 0 0 1 12 3z"/><line x1="9.5" y1="19" x2="14.5" y2="19"/><line x1="10.5" y1="21.5" x2="13.5" y2="21.5"/></svg> مصاريف إضافية</h2>
+      <p class="hint">نصيب المنتج الواحد من العمالة، الكهربا، الغاز، التوصيل، الإيجار... إلخ.</p>
+      <table class="items" id="exp-table">
+        <thead><tr><th>البند</th><th class="num">التكلفة</th><th class="rowtotal"></th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="add-btn" onclick="addRow('exp')">＋ ضيف مصروف</button>
+    </div>
+
+    <div class="card">
+      <h2><svg class="ic" viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg> سعر البيع</h2>
+      <p class="hint">إما تحدد هامش الربح اللي عايزه والموقع يحسبلك سعر البيع، أو تكتب سعر البيع الحالي وهو يحسبلك الربح والهامش.</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+        <div>
+          <label for="margin-input">هامش الربح المطلوب %</label>
+          <input id="margin-input" type="number" min="0" max="95" step="1" placeholder="مثال: 30" oninput="onMarginInput()">
+        </div>
+        <div>
+          <label for="price-input">سعر البيع (جنيه)</label>
+          <input id="price-input" type="number" min="0" step="0.25" placeholder="مثال: 65" oninput="onPriceInput()">
+        </div>
+      </div>
+    </div>
+
+    <div class="results" id="results">
+      <h2><svg class="ic" viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="20"/><rect x="6" y="12" width="3.4" height="8"/><rect x="11.3" y="8" width="3.4" height="12"/><rect x="16.6" y="5" width="3.4" height="15"/></svg> النتيجة</h2>
+      <div class="res-grid">
+        <div class="res-box"><div class="lbl">إجمالي التكلفة</div><div class="val" id="r-cost">0 ج</div></div>
+        <div class="res-box"><div class="lbl">سعر البيع</div><div class="val" id="r-price">0 ج</div></div>
+        <div class="res-box" id="r-profit-box"><div class="lbl">الربح</div><div class="val" id="r-profit">0 ج</div></div>
+        <div class="res-box"><div class="lbl">هامش الربح</div><div class="val" id="r-margin">0%</div></div>
+      </div>
+      <div class="margin-note" id="r-note">ضيف المكونات والأسعار وهتظهر النتيجة هنا فوراً.</div>
+    </div>
+
+    <div class="btn-row" style="margin-top:18px;">
+      <button class="btn btn-primary" onclick="saveProduct()"><svg class="ic" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg> احفظ المنتج</button>
+      <button class="btn btn-ghost" onclick="resetForm()"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg> امسح وابدأ من جديد</button>
+    </div>
+  </section>
+
+  <!-- ========== DASHBOARD ========== -->
+  <section id="page-dash" class="page">
+    <div class="card">
+      <h2><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16.5" rx="2"/><path d="M9 4.5a3 3 0 0 1 6 0"/><line x1="9.5" y1="10.5" x2="14.5" y2="10.5"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg> منتجاتي وأرباحها</h2>
+      <p class="hint" id="dash-hint">كل منتجاتك المحفوظة على الجهاز ده. اضغط «تعديل» عشان تفتح المنتج في الحاسبة وتغير فيه.</p>
+      <div id="dash-list"></div>
+    </div>
+  </section>
+
+
+  <!-- ========== INGREDIENTS (phase 1) ========== -->
+  <section id="page-ing" class="page">
+    <div class="card">
+      <h2>المكونات</h2>
+      <p class="hint">اكتب سعر الشراء بالوحدة المعتادة: الدقيق والسكر بالكيلو، اللبن والزيت باللتر، البيض بالقطعة. في الوصفة اكتب الكمية بأي وحدة (200 جرام = 0.2 كيلو) والحساب بيتحول لوحده. لما تغير السعر، تكلفة كل الوصفات المربوطة بيه بتتحدث لوحدها، والتاريخ بيتسجل.</p>
+      <div id="ing-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول» عشان تستخدم المكونات والوصفات.</div>
+      <div id="ing-mode"></div>
+      <div id="ing-body" style="display:none;">
+        <div class="p1-grid">
+          <div><label for="ing-new-name">اسم المكون</label><input id="ing-new-name" type="text" maxlength="120" placeholder="دقيق"></div>
+          <div><label for="ing-new-unit">نوع المكون</label><select id="ing-new-unit"></select></div>
+          <div><label for="ing-new-price" id="ing-new-price-l">السعر (ج لكل كيلو)</label><input id="ing-new-price" type="number" min="0" step="any" placeholder="0"></div>
+          <div><label for="ing-new-min" id="ing-new-min-l">الحد الأدنى</label><input id="ing-new-min" type="number" min="0" step="any" placeholder="0"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" id="ing-add-btn">إضافة مكون</button></div>
+        <div id="ing-add-status" class="p1-status"></div>
+        <div style="margin-top:14px;"><label style="display:inline;"><input type="checkbox" id="ing-show-arch" style="width:auto;"> اعرض المؤرشف</label></div>
+        <div id="ing-list" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== RECIPES (phase 1) ========== -->
+  <section id="page-rec" class="page">
+    <div class="card">
+      <h2>الوصفات</h2>
+      <p class="hint">الوصفة بتحسب تكلفة القطعة من المكونات والكميات ونسبة الهالك وكمية الإنتاج. التغليف والتكاليف الأخرى بتتحسب من المنتج المربوط.</p>
+      <div id="rec-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول».</div>
+      <div id="rec-mode"></div>
+      <div id="rec-body" style="display:none;">
+        <div class="p1-grid">
+          <div><label for="rec-new-name">اسم الوصفة</label><input id="rec-new-name" type="text" maxlength="120" placeholder="كعك"></div>
+          <div><label for="rec-new-yield">كمية الإنتاج (قطعة)</label><input id="rec-new-yield" type="number" min="0" step="any" placeholder="10"></div>
+        </div>
+        <div id="rec-new-items"></div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="rec-new-additem">+ مكون</button>
+          <button class="btn btn-primary" id="rec-create-btn">حفظ الوصفة</button>
+        </div>
+        <div id="rec-create-status" class="p1-status"></div>
+        <div style="margin-top:14px;"><label style="display:inline;"><input type="checkbox" id="rec-show-arch" style="width:auto;"> اعرض المؤرشف</label></div>
+        <div id="rec-list" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== ACCOUNT ========== -->
+  <section id="page-stock" class="page">
+    <div class="card"><h2>المخزن والمشتريات</h2>
+      <p class="hint">الموردين وفواتير الشراء والمخزون والجرد والهالك والخزن. كل عملية بتتسجل في سجل ثابت ومينفعش تتمسح.</p>
+      <div id="stock-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول».</div>
+    </div>
+    <div id="stock-body" style="display:none;"></div>
+  </section>
+
+  <!-- ========== SALES (phase 3) ========== -->
+  <section id="page-sales" class="page">
+    <div class="card"><h2>المبيعات والعملاء</h2>
+      <p class="hint">تسجيل البيع بالخصم والدفع والآجل، تحصيل الباقي، إلغاء البيع بنوعيه، ومرتجعات صالحة وتالفة، ولوحة المبيعات.</p>
+      <div id="sales-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول».</div>
+    </div>
+    <div id="sales-body" style="display:none;"></div>
+  </section>
+
+  <!-- ========== EXPENSES (phase 4) ========== -->
+  <section id="page-expenses" class="page">
+    <div class="card"><h2>المصروفات</h2>
+      <p class="hint">سجّل مصروف مدفوع أو مستحق. المصروف المسجل بيقلل الربح بعد المصروفات، والمدفوع بس هو اللي بيطلع من الخزنة.</p>
+      <div id="expenses-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول».</div>
+    </div>
+    <div id="expenses-body" style="display:none;"></div>
+  </section>
+
+  <!-- ========== REPORTS (phase 4) ========== -->
+  <section id="page-reports" class="page">
+    <div class="card"><h2>التقارير</h2>
+      <p class="hint">الأرباح بعد المصروفات المسجلة، قيمة المخزون، والحركة النقدية — مع تصدير CSV.</p>
+      <div id="reports-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول».</div>
+    </div>
+    <div id="reports-body" style="display:none;"></div>
+  </section>
+
+  <section id="page-account" class="page">
+    <div class="card" id="auth-logged-out">
+      <h2><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg> حسابك</h2>
+      <p class="hint">سجل دخولك أو اعمل حساب جديد عشان منتجاتك تتحفظ على الإنترنت وتفتحها من أي موبايل أو كمبيوتر. من غير حساب، المنتجات بتفضل محفوظة على الجهاز ده بس.</p>
+      <label for="auth-email">الإيميل</label>
+      <input id="auth-email" type="email" placeholder="example@mail.com" style="direction:ltr; text-align:right;">
+      <div style="height:10px"></div>
+      <label for="auth-pass">كلمة السر</label>
+      <input id="auth-pass" type="password" placeholder="٦ حروف أو أكتر" style="direction:ltr; text-align:right;">
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="doLogin()">تسجيل دخول</button>
+        <button class="btn btn-ghost" onclick="doSignup()">حساب جديد</button>
+      </div>
+      <p class="hint" id="auth-msg" style="margin-top:12px;"></p>
+    </div>
+    <div class="card" id="auth-logged-in" style="display:none;">
+      <h2><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg> حسابك</h2>
+      <p class="hint" id="account-email"></p>
+      <p class="hint">منتجاتك بتتحفظ على الإنترنت وبتفتح من أي جهاز بتسجل منه دخولك.</p>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="doLogout()">تسجيل خروج</button>
+      </div>
+      <h3 style="margin-top:18px;">نسخة احتياطية</h3>
+      <p class="hint">بتنزل ملف فيه بيانات مشروعك انت بس (المكونات والوصفات والمنتجات والتاريخ). مفيش فيه كلمة سر.</p>
+      <div class="btn-row"><button class="btn btn-primary" id="export-btn">تصدير نسخة احتياطية</button></div>
+      <p class="hint" id="export-msg" style="margin-top:10px;"></p>
+      <p class="hint" id="sync-msg" style="margin-top:12px;"></p>
+    </div>
+  </section>
+
+</main>
+
+<footer id="foot-note">احسب مكسبك © 2026 · وضع الضيف: بياناتك متسجلة على جهازك فقط</footer>
+
+<script src="js/p0-calc.js?v=57"></script>
+<script src="js/p1.js?v=54"></script>
+<script src="js/p2.js?v=58"></script>
+<script src="js/p3.js?v=59"></script>
+<script src="js/p4.js?v=54"></script>
+</body>
+</html>
