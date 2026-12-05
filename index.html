@@ -181,6 +181,7 @@
       <button id="nav-ing" onclick="showPage('ing')">المكونات</button>
       <button id="nav-rec" onclick="showPage('rec')">الوصفات</button>
       <button id="nav-stock" onclick="showPage('stock')">المخزن والمشتريات</button>
+      <button id="nav-sales" onclick="showPage('sales')">المبيعات والعملاء</button>
       <button id="nav-account" onclick="showPage('account')">دخول</button>
     </nav>
   </div>
@@ -351,6 +352,15 @@
     <div id="stock-body" style="display:none;"></div>
   </section>
 
+  <!-- ========== SALES (phase 3) ========== -->
+  <section id="page-sales" class="page">
+    <div class="card"><h2>المبيعات والعملاء</h2>
+      <p class="hint">تسجيل البيع بالخصم والدفع والآجل، تحصيل الباقي، إلغاء البيع بنوعيه، ومرتجعات صالحة وتالفة، ولوحة المبيعات.</p>
+      <div id="sales-login" class="p1-banner" style="display:none;">سجل دخولك الأول من صفحة «دخول».</div>
+    </div>
+    <div id="sales-body" style="display:none;"></div>
+  </section>
+
   <section id="page-account" class="page">
     <div class="card" id="auth-logged-out">
       <h2><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg> حسابك</h2>
@@ -385,8 +395,9 @@
 
 <footer id="foot-note">احسب مكسبك — نسخة أولى تجريبية · وضع الضيف: بياناتك متسجلة على جهازك فقط</footer>
 
-<script src="js/p0-calc.js?v=52"></script>
-<script src="js/p1.js?v=52"></script>
-<script src="js/p2.js?v=52"></script>
+<script src="js/p0-calc.js?v=53"></script>
+<script src="js/p1.js?v=53"></script>
+<script src="js/p2.js?v=53"></script>
+<script src="js/p3.js?v=53"></script>
 </body>
 </html>
