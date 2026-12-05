@@ -135,18 +135,23 @@
   function money(x){ return fmtM(num(x)) + ' ج'; }
   function buildPnlRows(p){
     const rows = [
-      ['صافي المبيعات', p.net_sales, 'net'],
+      ['إجمالي المبيعات في الفترة', num(p.gross_sales), 'net'],
+      ['مرتجعات المبيعات في الفترة', -num(p.sales_returns), 'net'],
+      ['صافي المبيعات بعد المرتجعات', p.net_sales, 'total'],
       ['تكلفة الخامات (COGS)', -num(p.cogs_ingredients), 'cost'],
+      ['منها تكلفة مرتجعة (داخل COGS، مش بتتحسب تاني)', num(p.return_cost_reversed), 'info'],
       ['التكلفة الثابتة (تغليف وغيره)', -num(p.cogs_fixed), 'cost'],
       ['إجمالي الربح', p.gross_profit, 'total'],
-      ['خسائر الهالك والاستهلاك', -num(p.waste_and_losses), 'cost'],
+      ['خسائر الهالك والاستهلاك', -num(p.waste_losses), 'cost'],
+      ['خسائر مرتجعات تالفة', -num(p.damaged_return_loss), 'cost'],
+      ['خسائر إلغاء بعد التحضير', -num(p.cancel_after_prep_loss), 'cost'],
       ['تسويات الجرد', num(p.stocktake_adjustment), 'other'],
       ['فرق مرتجع شراء', num(p.supplier_return_variance), 'other'],
       ['تخفيض تكلفة مشتريات مستهلكة', num(p.supplier_consumed_refund), 'other'],
       ['تعويضات موردين', num(p.supplier_compensation), 'other'],
       ['المصروفات المسجلة', -num(p.expenses_recorded), 'cost']
     ];
-    const shown = Math.round(rows.filter(r => r[2] !== 'total').reduce((a, r) => a + Math.round(num(r[1]) * 100) / 100, 0) * 100) / 100;
+    const shown = Math.round(rows.filter(r => r[2] !== 'total' && r[2] !== 'info').reduce((a, r) => a + Math.round(num(r[1]) * 100) / 100, 0) * 100) / 100;
     const diff = Math.round((num(p.profit_after_expenses) - shown) * 100) / 100;
     return { rows, shown, diff };
   }
@@ -203,6 +208,7 @@
         const isTotal = r[2] === 'total';
         const line = el('div', { class:'p4-line' }, [el('span', { text:r[0] }), el('b', { text:money(r[1]) })]);
         if(isTotal) line.style.fontWeight = '700';
+        if(r[2] === 'info'){ line.style.opacity = '0.7'; line.style.fontSize = '13px'; }
         box.appendChild(line);
       });
       if(Math.abs(b.diff) >= 0.005){
