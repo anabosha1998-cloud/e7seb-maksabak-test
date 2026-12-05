@@ -423,7 +423,7 @@
   $('rec-new-additem').addEventListener('click', () => { draftItems.push({ ing:'', qty:'', unit:null, waste:'0' }); renderDraft(); });
   $('rec-create-btn').addEventListener('click', createRecipe);
   window.addEventListener('offline', () => { document.querySelectorAll('.p1-status').forEach(n => { if(n.className.indexOf('wait') >= 0) setStatus(n, 'err', 'النت اتقطع.'); }); });
-  window.P1 = { onShow, _state:S, el, clear, num, fmtM, fmtP, setStatus, runOp, friendlyError, loadAll, ensureReady, refreshAll };
+  window.P1 = { onShow, _state:S, el, clear, num, fmtM, fmtP, setStatus, runOp, friendlyError, loadAll, ensureReady, refreshAll, puOf };
   const h = location.hash.replace('#', '');
   if(h === 'ing' || h === 'rec') setTimeout(() => onShow(h), 600);
 })();
