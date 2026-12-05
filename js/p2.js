@@ -41,7 +41,8 @@
   const accBal = id => T.pays.filter(p => p.account_id === id).reduce((a, p) => a + num(p.amount), 0);
   const stockOf = id => T.stock.find(s => s.ingredient_id === id);
   const activeIngs = () => S.ings.filter(i => !i.archived_at);
-  const baseUnitName = i => (unitById(i.base_unit_id) || {}).name_ar || '';
+  const pu = i => P.puOf(i.base_unit_id);
+  const baseUnitName = i => pu(i).name;
   const unitsFor = i => { const b = unitById(i.base_unit_id); return S.units.filter(u => b && u.kind === b.kind); };
   const owedOf = p => { // display only; the database computes the real figure (purchase_owed)
     const r = T.rets.filter(x => x.purchase_id === p.id).reduce((a, x) => a + num(x.refund_amount), 0);
@@ -86,7 +87,7 @@
         const ing = ingById(r.ing);
         const iSel = sel([['', 'اختار مكون']].concat(activeIngs().map(i => [i.id, i.name])), r.ing, { 'aria-label':'مكون' });
         const q = inp('number', 'الكمية', { min:0, step:'any', value:r.qty, 'aria-label':'الكمية' });
-        const uSel = sel(ing ? unitsFor(ing).map(u => [u.id, u.name_ar]) : [['', 'وحدة']], r.unit || (ing ? ing.base_unit_id : ''), { 'aria-label':'الوحدة' });
+        const uSel = sel(ing ? unitsFor(ing).map(u => [u.id, u.name_ar]) : [['', 'وحدة']], r.unit || (ing ? pu(ing).u.id : ''), { 'aria-label':'الوحدة' });
         const t = inp('number', 'إجمالي سعر البند', { min:0, step:'any', value:r.total, 'aria-label':'إجمالي سعر البند' });
         iSel.addEventListener('change', () => { r.ing = iSel.value; r.unit = ''; drawRows(); calc(); });
         q.addEventListener('input', () => { r.qty = q.value; }); uSel.addEventListener('change', () => { r.unit = uSel.value; });
@@ -97,7 +98,7 @@
     drawRows(); calc(); disc.addEventListener('input', calc); ship.addEventListener('input', calc);
     const save = el('button', { class:'btn btn-primary', id:'pur-save', text:'حفظ فاتورة الشراء', on:{ click: async () => {
       const items = []; 
-      for(const r of draft){ const ing = ingById(r.ing); if(!ing || !(num(r.qty) > 0) || !(num(r.total) > 0)){ setStatus(st, 'err', 'كل بند لازم مكون وكمية وسعر أكبر من صفر'); return; } items.push({ ingredient_id:r.ing, qty:num(r.qty), unit_id:r.unit || ing.base_unit_id, line_total:num(r.total) }); }
+      for(const r of draft){ const ing = ingById(r.ing); if(!ing || !(num(r.qty) > 0) || !(num(r.total) > 0)){ setStatus(st, 'err', 'كل بند لازم مكون وكمية وسعر أكبر من صفر'); return; } items.push({ ingredient_id:r.ing, qty:num(r.qty), unit_id:r.unit || pu(ing).u.id, line_total:num(r.total) }); }
       if(num(paid.value) > 0 && !acc.value){ setStatus(st, 'err', 'اختار حساب الدفع'); return; }
       const ok = await runOp(st, purKey, key => sb().rpc('create_purchase', { p_business:S.biz, p_branch:null, p_supplier:sup.value || null, p_date:date.value || null, p_items:items,
         p_discount:num(disc.value), p_shipping:num(ship.value), p_note:null, p_account:acc.value || null, p_paid:num(paid.value), p_key:key }), refresh);
@@ -117,7 +118,7 @@
       const head = el('div', null, [el('b', { text:p.business_date + ' · ' + (sp ? sp.name : 'من غير مورد') + ' · ' + fmtM(p.total) + ' ج' }), el('span', { text:p.status === 'cancelled' ? '  (ملغية: ' + (p.cancel_reason || '') + ')' : '  متبقي للمورد: ' + fmtM(owedOf(p)) + ' ج' })]);
       const body = el('div', { class:'p2-box' }, [head]);
       its.forEach(i => { const ing = ingById(i.ingredient_id); const rq = T.ritems.filter(r => r.purchase_item_id === i.id).reduce((a, r) => a + num(r.qty_base), 0);
-        body.appendChild(el('div', { class:'hint', text:(ing ? ing.name : '?') + ': ' + fmtQ(i.qty_entered) + ' ' + ((unitById(i.unit_id) || {}).name_ar || '') + ' بـ ' + fmtM(i.line_landed) + ' ج (واصل)' + (rq ? ' · مرتجع ' + fmtQ(rq) : '') })); });
+        body.appendChild(el('div', { class:'hint', text:(ing ? ing.name : '?') + ': ' + fmtQ(i.qty_entered) + ' ' + ((unitById(i.unit_id) || {}).name_ar || '') + ' بـ ' + fmtM(i.line_landed) + ' ج (واصل)' + (rq ? ' · مرتجع ' + fmtQ(rq / (ing ? pu(ing).f : 1)) : '') })); });
       if(p.status === 'active'){
         const reason = inp('text', 'سبب الإلغاء', { maxlength:200 });
         body.appendChild(el('div', { class:'btn-row' }, [
@@ -138,14 +139,14 @@
   }
   function returnBox(p, its, body){
     const st = el('div', { class:'p1-status' }), kh = { key:null }, qs = {};
-    const b = el('div', { class:'p2-box' }, [el('b', { text:'مرتجع للمورد (الكمية بالوحدة الأساسية للمكون)' })]);
+    const b = el('div', { class:'p2-box' }, [el('b', { text:'مرتجع للمورد (الكمية بوحدة الشراء: كيلو / لتر / قطعة)' })]);
     its.forEach(i => { const ing = ingById(i.ingredient_id); const rq = T.ritems.filter(r => r.purchase_item_id === i.id).reduce((a, r) => a + num(r.qty_base), 0);
       const q = inp('number', '0', { min:0, step:'any', value:'0' }); qs[i.id] = q;
-      b.appendChild(el('div', { class:'p1-grid' }, [el('div', { text:(ing ? ing.name : '?') + ' (متاح للإرجاع ' + fmtQ(num(i.qty_base) - rq) + ' ' + (ing ? baseUnitName(ing) : '') + ')' }), q])); });
+      b.appendChild(el('div', { class:'p1-grid' }, [el('div', { text:(ing ? ing.name : '?') + ' (متاح للإرجاع ' + fmtQ((num(i.qty_base) - rq) / (ing ? pu(ing).f : 1)) + ' ' + (ing ? baseUnitName(ing) : '') + ')' }), q])); });
     const refund = inp('number', 'المبلغ المسترد (اتسبه فاضي = حسب سعر الفاتورة)', { min:0, step:'any' }), reason = inp('text', 'السبب'), acc = sel([['', 'من غير استلام فلوس']].concat(T.accs.filter(a => !a.archived_at).map(a => [a.id, a.name])), '', {});
     b.appendChild(el('div', { class:'p1-grid' }, [field('المبلغ المسترد', refund), field('السبب', reason), field('استلمت الفلوس في', acc)]));
     b.appendChild(el('button', { class:'btn btn-primary', text:'تسجيل المرتجع', on:{ click: async () => {
-      const items = Object.keys(qs).filter(k => num(qs[k].value) > 0).map(k => ({ purchase_item_id:k, qty:num(qs[k].value) }));
+      const items = Object.keys(qs).filter(k => num(qs[k].value) > 0).map(k => { const it = its.find(z => z.id === k); const ing = it && ingById(it.ingredient_id); return { purchase_item_id:k, qty:parseFloat((num(qs[k].value) * (ing ? pu(ing).f : 1)).toFixed(6)) }; });
       if(!items.length){ setStatus(st, 'err', 'اكتب كمية لبند واحد على الأقل'); return; }
       await runOp(st, kh, key => sb().rpc('create_purchase_return', { p_purchase:p.id, p_items:items, p_refund:refund.value === '' ? null : num(refund.value), p_reason:reason.value, p_account:acc.value || null, p_date:null, p_key:key }), refresh);
     } } })); b.appendChild(st); body.appendChild(b);
@@ -156,22 +157,22 @@
   function viewStock(root){
     const tb = el('table', { class:'p2-tbl', id:'stock-tbl' }); tb.appendChild(el('tr', null, ['المكون', 'الرصيد', 'القيمة (ج)', 'متوسط التكلفة', 'الحد الأدنى', ''].map(h => el('th', { text:h }))));
     activeIngs().forEach(i => {
-      const s = stockOf(i.id), q = s ? num(s.qty) : 0, v = s ? num(s.value) : 0, low = q < num(i.min_stock);
-      const tr = el('tr', null, [el('td', { text:i.name }), el('td', { text:fmtQ(q) + ' ' + baseUnitName(i), class:low ? 'p2-low' : '' }), el('td', { text:fmtM(v) }), el('td', { text:q > 0 ? fmtP(v / q) : '-' }), el('td', { text:fmtQ(i.min_stock) }), el('td', { text:low ? 'ناقص' : '', class:'p2-low' })]);
+      const f = pu(i).f, s = stockOf(i.id), qb = s ? num(s.qty) : 0, q = qb / f, v = s ? num(s.value) : 0, low = qb < num(i.min_stock);
+      const tr = el('tr', null, [el('td', { text:i.name }), el('td', { text:fmtQ(q) + ' ' + baseUnitName(i), class:low ? 'p2-low' : '' }), el('td', { text:fmtM(v) }), el('td', { text:q > 0 ? fmtM(v / q) : '-' }), el('td', { text:fmtQ(num(i.min_stock) / f) }), el('td', { text:low ? 'ناقص' : '', class:'p2-low' })]);
       tb.appendChild(tr);
     });
     root.appendChild(card('المخزون', [el('p', { class:'hint', text:'الرصيد بيتغير من الشراء والمرتجع والهالك والجرد بس. التكلفة بمتوسط مرجح.' }), el('div', { class:'p2-wrap' }, [tb])]));
     // opening stock
     const fresh = activeIngs().filter(i => !stockOf(i.id));
     const ing = sel([['', 'اختار مكون']].concat(fresh.map(i => [i.id, i.name])), '', { id:'open-ing' }), q = inp('number', 'الكمية', { id:'open-qty', min:0, step:'any' }), v = inp('number', 'إجمالي القيمة (ج)', { id:'open-val', min:0, step:'any' }), st = el('div', { class:'p1-status', id:'open-status' }), uS = el('select', { id:'open-unit' });
-    function uFill(){ clear(uS); const i = ingById(ing.value); if(i) unitsFor(i).forEach(u => { const o = el('option', { value:u.id, text:u.name_ar }); if(u.id === i.base_unit_id) o.selected = true; uS.appendChild(o); }); }
+    function uFill(){ clear(uS); const i = ingById(ing.value); if(i) unitsFor(i).forEach(u => { const o = el('option', { value:u.id, text:u.name_ar }); if(u.id === pu(i).u.id) o.selected = true; uS.appendChild(o); }); }
     ing.addEventListener('change', uFill); uFill();
     root.appendChild(card('رصيد افتتاحي', [el('p', { class:'hint', text:'بيتسجل مرة واحدة لكل مكون وقبل أي حركة تانية.' }), el('div', { class:'p1-grid' }, [field('المكون', ing), field('الكمية', q), field('الوحدة', uS), field('إجمالي القيمة', v)]),
       el('div', { class:'btn-row' }, [el('button', { class:'btn btn-primary', id:'open-save', text:'تسجيل الرصيد الافتتاحي', on:{ click: async () => { if(!ing.value || !(num(q.value) > 0)){ setStatus(st, 'err', 'اختار مكون واكتب كمية'); return; } openKey[ing.value] = openKey[ing.value] || { key:null };
         await runOp(st, openKey[ing.value], key => sb().rpc('set_opening_stock', { p_ingredient:ing.value, p_branch:null, p_qty:num(q.value), p_unit:uS.value, p_total_value:num(v.value), p_date:null, p_key:key }), refresh); } } })]), st]));
     // adjustments
     const aI = sel([['', 'اختار مكون']].concat(activeIngs().map(i => [i.id, i.name])), '', { id:'adj-ing' }), aK = sel(Object.keys(kinds).map(k => [k, kinds[k]]), 'waste', { id:'adj-kind' }), aQ = inp('number', 'الكمية', { id:'adj-qty', min:0, step:'any' }), aU = el('select', { id:'adj-unit' }), aR = inp('text', 'السبب (إجباري)', { id:'adj-reason', maxlength:300 }), aS = el('div', { class:'p1-status', id:'adj-status' }), ak = { key:null };
-    function aFill(){ clear(aU); const i = ingById(aI.value); if(i) unitsFor(i).forEach(u => { const o = el('option', { value:u.id, text:u.name_ar }); if(u.id === i.base_unit_id) o.selected = true; aU.appendChild(o); }); }
+    function aFill(){ clear(aU); const i = ingById(aI.value); if(i) unitsFor(i).forEach(u => { const o = el('option', { value:u.id, text:u.name_ar }); if(u.id === pu(i).u.id) o.selected = true; aU.appendChild(o); }); }
     aI.addEventListener('change', aFill); aFill();
     root.appendChild(card('هالك / تالف / استخدام داخلي / عينات', [el('div', { class:'p1-grid' }, [field('المكون', aI), field('النوع', aK), field('الكمية', aQ), field('الوحدة', aU), field('السبب', aR)]),
       el('div', { class:'btn-row' }, [el('button', { class:'btn btn-primary', id:'adj-save', text:'تسجيل', on:{ click: async () => { if(!aI.value || !(num(aQ.value) > 0) || !aR.value.trim()){ setStatus(aS, 'err', 'المكون والكمية والسبب إجباريين'); return; }
@@ -183,11 +184,11 @@
   function viewStocktake(root){
     const st = el('div', { class:'p1-status', id:'stk-status' }), rows = [];
     const tb = el('table', { class:'p2-tbl' }); tb.appendChild(el('tr', null, ['المكون', 'الرصيد بالنظام', 'العدّ الفعلي', 'سبب الفرق'].map(h => el('th', { text:h }))));
-    activeIngs().forEach(i => { const s = stockOf(i.id), q = s ? num(s.qty) : 0, c = inp('number', 'اتسبه فاضي = من غير عدّ', { min:0, step:'any', 'aria-label':'العدّ ' + i.name }), r = inp('text', 'السبب', { maxlength:300, 'aria-label':'سبب ' + i.name });
-      rows.push({ i, q, c, r }); tb.appendChild(el('tr', null, [el('td', { text:i.name }), el('td', { text:fmtQ(q) + ' ' + baseUnitName(i) }), el('td', null, [c]), el('td', null, [r])])); });
+    activeIngs().forEach(i => { const f = pu(i).f, s = stockOf(i.id), q = s ? num(s.qty) / f : 0, c = inp('number', 'اتسبه فاضي = من غير عدّ', { min:0, step:'any', 'aria-label':'العدّ ' + i.name }), r = inp('text', 'السبب', { maxlength:300, 'aria-label':'سبب ' + i.name });
+      rows.push({ i, q, c, r, f }); tb.appendChild(el('tr', null, [el('td', { text:i.name }), el('td', { text:fmtQ(q) + ' ' + baseUnitName(i) }), el('td', null, [c]), el('td', null, [r])])); });
     root.appendChild(card('جرد', [el('p', { class:'hint', text:'اكتب العدّ الفعلي للمكونات اللي عدّيتها بس. أي فرق لازم له سبب، وبيتسجل كحركة جرد.' }), el('div', { class:'p2-wrap' }, [tb]),
       el('div', { class:'btn-row' }, [el('button', { class:'btn btn-primary', id:'stk-save', text:'تسجيل الجرد', on:{ click: async () => {
-        const items = []; for(const x of rows){ if(x.c.value === '') continue; const cq = num(x.c.value); if(Math.abs(cq - x.q) > 0.0000005 && !x.r.value.trim()){ setStatus(st, 'err', 'اكتب سبب الفرق في ' + x.i.name); return; } items.push({ ingredient_id:x.i.id, counted_qty:cq, unit_id:x.i.base_unit_id, reason:x.r.value }); }
+        const items = []; for(const x of rows){ if(x.c.value === '') continue; const cq = num(x.c.value); if(Math.abs(Math.round(cq * x.f * 1e6) - Math.round(x.q * x.f * 1e6)) > 0 && !x.r.value.trim()){ setStatus(st, 'err', 'اكتب سبب الفرق في ' + x.i.name); return; } items.push({ ingredient_id:x.i.id, counted_qty:cq, unit_id:pu(x.i).u.id, reason:x.r.value }); }
         if(!items.length){ setStatus(st, 'err', 'مفيش عدّ مكتوب'); return; }
         await runOp(st, stkKey, key => sb().rpc('record_stocktake', { p_business:S.biz, p_branch:null, p_date:null, p_items:items, p_note:null, p_key:key }), refresh); } } })]), st]));
   }
