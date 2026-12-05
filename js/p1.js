@@ -76,10 +76,10 @@
     const c = sb();
     const [u, i, r, ri, p, b] = await Promise.all([
       c.from('units').select('id,code,name_ar,kind').order('code'),
-      c.from('ingredients').select('id,name,base_unit_id,current_price,min_stock,row_version,archived_at').order('name'),
-      c.from('recipes').select('id,name,yield_qty,row_version,archived_at').order('name'),
-      c.from('recipe_items').select('id,recipe_id,ingredient_id,qty,unit_id,waste_pct'),
-      c.from('products').select('id,name,recipe_id,archived_at,packaging_cost,other_costs'),
+      c.from('ingredients').select('id,name,base_unit_id,current_price,min_stock,row_version,archived_at').eq('business_id', S.biz).order('name'),
+      c.from('recipes').select('id,name,yield_qty,row_version,archived_at').eq('business_id', S.biz).order('name'),
+      c.from('recipe_items').select('id,recipe_id,ingredient_id,qty,unit_id,waste_pct').eq('business_id', S.biz),
+      c.from('products').select('id,name,recipe_id,archived_at,packaging_cost,other_costs').eq('business_id', S.biz),
       c.from('businesses').select('id,status').eq('id', S.biz)
     ]);
     const err = [u,i,r,ri,p,b].find(x => x.error);
