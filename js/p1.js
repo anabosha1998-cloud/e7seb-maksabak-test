@@ -234,6 +234,11 @@
   let draftItems = [];
   function renderDraft(){
     const box = $('rec-new-items'); clear(box);
+    if(!S.ings.filter(i => !i.archived_at).length){
+      box.appendChild(el('p', { class:'hint', id:'rec-no-ings', text:'لسه مفيش مكونات. ضيف مكون الأول من صفحة «المكونات» وبعدين ابني الوصفة من مكوناته.' }));
+      box.appendChild(el('div', { class:'btn-row' }, [el('button', { class:'btn btn-primary', id:'rec-go-ing', text:'روح ضيف مكون من «المكونات»', on:{ click: () => { if(window.showPage) window.showPage('ing'); } } })]));
+      return;
+    }
     draftItems.forEach((d, idx) => {
       const ingSel = el('select'); ingSel.appendChild(el('option', { value:'', text:'اختار مكون' }));
       S.ings.filter(i => !i.archived_at).forEach(i => { const o = el('option', { value:i.id, text:i.name }); if(i.id === d.ing) o.selected = true; ingSel.appendChild(o); });
