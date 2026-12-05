@@ -18,12 +18,12 @@
 
   async function load(){
     const c = sb();
-    const q = (t, s) => c.from(t).select(s);
+    const q = (t, s) => c.from(t).select(s).eq('business_id', S.biz);
     const [su, pu, pi, st, ac, py, rt, ri] = await Promise.all([
       q('suppliers', 'id,name,phone,archived_at').order('name'),
       q('purchases', 'id,supplier_id,business_date,subtotal,discount,shipping,total,status,cancel_reason,created_at').order('created_at', { ascending:false }).limit(60),
       q('purchase_items', 'id,purchase_id,ingredient_id,qty_entered,unit_id,qty_base,line_gross,line_net,line_landed'),
-      q('ingredient_stock', 'ingredient_id,qty,value'),
+      c.from('ingredient_stock').select('ingredient_id,qty,value').eq('business_id', S.biz),
       q('cash_accounts', 'id,name,kind,archived_at').order('created_at'),
       q('payments', 'id,account_id,entry_type,amount,doc_type,doc_id,business_date,reason,created_at').order('created_at', { ascending:false }),
       q('purchase_returns', 'id,purchase_id,refund_amount,stock_value_out,variance,business_date'),
