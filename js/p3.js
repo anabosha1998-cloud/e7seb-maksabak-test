@@ -4,7 +4,7 @@
   const P = window.P1, S = P._state, el = P.el, clear = P.clear, num = P.num, fmtM = P.fmtM, setStatus = P.setStatus, runOp = P.runOp, friendlyError = P.friendlyError;
   const $ = id => document.getElementById(id);
   const sb = () => window.__e7sb || null;
-  const T = { custs:[], sales:[], items:[], rets:[], pays:[], accs:[], prods:[], loaded:false, tab:'sale', open:null, sum:null, from:'', to:'' };
+  const T = { custs:[], sales:[], items:[], rets:[], pays:[], accs:[], prods:[], loaded:false, tab:'sale', open:null, sum:null, pnl:null, from:'', to:'' };
   const today = () => new Date(new Date().toLocaleString('en-US', { timeZone:'Africa/Cairo' })).toISOString().slice(0, 10);
   const monthStart = () => { const d = today(); return d.slice(0, 8) + '01'; };
   const conds = { good:'صالح', damaged:'غير صالح (تالف)' };
@@ -238,7 +238,12 @@
       det.appendChild(el('div', { text:'من ' + s.from + ' إلى ' + s.to }));
       det.appendChild(el('div', { text:'تكلفة الخامات: ' + fmtM(s.cogs_ingredients) + ' ج | التكلفة الثابتة: ' + fmtM(s.cogs_fixed) + ' ج' }));
       det.appendChild(el('div', { text:'هالك واستهلاك: ' + fmtM(s.waste_losses) + ' ج | مرتجع تالف: ' + fmtM(s.damaged_return_loss) + ' ج | إلغاء بعد التجهيز: ' + fmtM(s.cancel_after_prep_loss) + ' ج | تسويات جرد: ' + fmtM(s.stocktake_adjustment) + ' ج' }));
-      det.appendChild(el('div', { id:'dash-exp', text:'المصروفات بتتفعل في المرحلة 4' }));
+      if(T.pnl){
+        det.appendChild(el('div', { id:'dash-exp', text:'الربح بعد المصروفات المسجلة: ' + fmtM(T.pnl.profit_after_expenses) + ' ج' }));
+        det.appendChild(el('div', { class:'p3-note', id:'dash-exp-note', text:T.pnl.note || 'ده مش صافي الربح النهائي' }));
+      } else {
+        det.appendChild(el('div', { id:'dash-exp', text:'المصروفات بتتفعل في المرحلة 4' }));
+      }
       out.appendChild(det);
     }
     root.appendChild(card('لوحة المبيعات', [
@@ -248,7 +253,10 @@
         setStatus(st, 'wait', 'بيحسب...');
         const r = await sb().rpc('sale_summary', { p_business:S.biz, p_from:from.value, p_to:to.value });
         if(r.error){ setStatus(st, 'err', friendlyError(r.error)); return; }
-        T.sum = r.data; T.from = from.value; T.to = to.value; setStatus(st, 'ok', 'تم'); paint();
+        T.sum = r.data; T.from = from.value; T.to = to.value;
+        const p = await sb().rpc('pnl_report', { p_business:S.biz, p_from:from.value, p_to:to.value });
+        T.pnl = p.error ? null : p.data;
+        setStatus(st, 'ok', 'تم'); paint();
       } } })]), st, out]));
     paint();
   }
