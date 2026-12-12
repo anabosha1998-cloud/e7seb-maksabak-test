@@ -3,7 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#172554">
+<link rel="stylesheet" href="fix82.css">
+<link rel="manifest" href="manifest-v2.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="2-icon-192-ee722777.png">
+<link rel="apple-touch-icon" href="5-apple-touch-icon-42a49e88.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="احسب مكسبك">
 <title>احسب مكسبك — حاسبة تكلفة وربح المنتجات</title>
+<meta name="description" content="احسب تكلفة أي منتج في مطعمك أو كافيهك: المكونات والتغليف والمصاريف، واعرف سعر البيع والربح وهامش الربح في ثواني. أول منتج مجانًا من غير تسجيل.">
+<link rel="canonical" href="https://anabosha1998-cloud.github.io/e7seb-maksabak/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="احسب مكسبك">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="احسب مكسبك — حاسبة تكلفة وربح المنتجات">
+<meta property="og:description" content="احسب تكلفة أي منتج في مطعمك أو كافيهك، واعرف سعر البيع والربح وهامش الربح في ثواني. أول منتج مجانًا من غير تسجيل.">
+<meta property="og:url" content="https://anabosha1998-cloud.github.io/e7seb-maksabak/">
+<meta property="og:image" content="https://anabosha1998-cloud.github.io/e7seb-maksabak/brand-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="احسب مكسبك — حاسبة تكلفة وربح المنتجات">
+<meta name="twitter:description" content="احسب تكلفة أي منتج في مطعمك أو كافيهك، واعرف سعر البيع والربح وهامش الربح في ثواني. أول منتج مجانًا من غير تسجيل.">
+<meta name="twitter:image" content="https://anabosha1998-cloud.github.io/e7seb-maksabak/brand-512.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
@@ -26,13 +50,13 @@
     position:sticky; top:0; z-index:50; background:rgba(255,255,255,.92);
     backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
   }
-  .nav{display:flex; align-items:center; justify-content:space-between; height:60px;}
+  .nav{display:flex; align-items:center; justify-content:space-between; min-height:60px; flex-wrap:wrap; row-gap:2px;}
   .logo{display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; color:var(--brand-dark);}
   .logo .mark{
     width:36px; height:36px; border-radius:10px; background:var(--brand);
     color:#fff; display:flex; align-items:center; justify-content:center; font-size:19px;
   }
-  .nav-links{display:flex; gap:4px;}
+  .nav-links{display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end;}
   .nav-links button{
     border:0; background:none; cursor:pointer; font-family:inherit; font-size:15px;
     padding:8px 14px; border-radius:10px; color:var(--muted); font-weight:600;
@@ -76,7 +100,7 @@
     font-family:inherit; font-size:15.5px; background:#fff; color:var(--ink);
   }
   input:focus, select:focus{outline:2px solid var(--brand-soft); border-color:var(--brand);}
-  input[type=number]{direction:ltr; text-align:right;}
+  input[type=number], input.num-in{direction:ltr; text-align:right;}
 
   table.items{width:100%; border-collapse:collapse;}
   table.items th{font-size:12.5px; color:var(--muted); text-align:right; padding:4px 6px; font-weight:700;}
@@ -135,6 +159,33 @@
   .dash-total{background:var(--gold-soft); border:1px solid #f0dcbb; border-radius:14px; padding:14px 18px; font-weight:700; color:var(--gold); margin-bottom:16px;}
 
   footer{text-align:center; color:var(--muted); font-size:13px; padding:24px 0 32px;}
+  .card h3{font-size:15.5px; margin:16px 0 6px; color:var(--brand-dark);}
+  #page-about p{margin:0 0 6px; line-height:1.9;}
+  #page-about a{color:var(--brand); text-decoration:none; border-bottom:1px dashed var(--brand);}
+  /* subscribe page */
+  #page-subscribe .free-box{background:#eaf6f0;border:1px solid #b9e0cd;border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start}
+  #page-subscribe .free-tag{background:#0f6b4f;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;flex:0 0 auto;margin-top:2px}
+  #page-subscribe .free-text{font-size:14px;line-height:1.85;color:#25483a}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+  .plan{border:1px solid #e3eaee;border-radius:16px;padding:16px;background:#fff;display:flex;flex-direction:column;position:relative}
+  .plan.best{border-color:#0f6b4f;box-shadow:0 6px 18px rgba(15,107,79,.10)}
+  .plan .badge{position:absolute;top:-10px;right:14px;background:#0f6b4f;color:#fff;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px}
+  .plan .pname{font-size:15px;font-weight:800;color:#1f2d24;margin-bottom:8px}
+  .plan .pprice{font-size:30px;font-weight:800;color:#0f6b4f;line-height:1.1}
+  .plan .pprice span{font-size:15px;font-weight:700}
+  .plan .pnote{font-size:12.5px;color:#6b7c86;margin:4px 0 10px}
+  .plan ul{list-style:none;padding:0;margin:0 0 14px;font-size:13.5px;color:#33414b;line-height:1.95}
+  .plan ul li::before{content:"\2713  ";color:#0f6b4f;font-weight:800}
+  .plan button{margin-top:auto;border:0;background:#0f6b4f;color:#fff;font-family:inherit;font-size:14.5px;font-weight:700;border-radius:12px;padding:11px;cursor:pointer}
+  .pay-box{background:#fdf8ec;border:1px solid #f3dca5;border-radius:16px;padding:16px;scroll-margin-top:120px}
+  .pay-box h3{margin:0 0 10px;color:#8a5a00;font-size:16px}
+  .pay-num{font-size:22px;font-weight:800;color:#1f2d24;direction:ltr;display:inline-block;letter-spacing:1px}
+  .pay-steps{list-style:none;padding:0;margin:14px 0 0;counter-reset:s}
+  .pay-steps li{counter-increment:s;position:relative;padding-right:34px;margin-bottom:10px;font-size:14px;line-height:1.85}
+  .pay-steps li::before{content:counter(s);position:absolute;right:0;top:2px;width:24px;height:24px;border-radius:50%;background:#0f6b4f;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .pay-note{font-size:12.5px;color:#6b7c86;margin-top:10px;line-height:1.8}
+  .pay-box a{color:var(--brand);text-decoration:none;border-bottom:1px dashed var(--brand)}
+  @media (max-width:560px){ .plans{grid-template-columns:1fr} .plan .pprice{font-size:26px} }
 
   /* ===== Inline SVG icons (render on any device, no emoji font needed) ===== */
   svg.ic{fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
@@ -172,6 +223,148 @@
   .p1-actions .btn{padding:8px 14px; font-size:14px;}
   details.p1-d{margin-top:8px;} details.p1-d summary{cursor:pointer; font-weight:700; color:var(--brand-dark);}
   .p1-it{display:grid; grid-template-columns:1fr; gap:6px; border-top:1px dashed var(--line); padding:8px 0;}
+/* ================= هوية «احسب مكسبك» الجديدة — طبقة تجميل فوق التنسيق الأصلي ================= */
+:root{
+  --bg:#F6F8FC; --card:#FFFFFF; --ink:#0F1B3D; --muted:#6B7794;
+  --brand:#172554; --brand-dark:#172554; --brand-soft:#EAF7F4;
+  --gold:#D97706; --gold-soft:#FEF3E2; --red:#DC2626; --red-soft:#FDECEC;
+  --line:#E4E9F4; --radius:18px;
+  --shadow:0 1px 2px rgba(23,37,84,.05), 0 10px 26px rgba(23,37,84,.06);
+  --navy:#172554; --navy-2:#22356b; --mint:#55CDB0; --mint-ink:#0B2B26;
+  --coral:#F36F70; --olive:#78845A;
+  --ok:#16A34A; --ok-soft:#E7F8F3; --warn:#D97706; --warn-soft:#FEF3E2;
+  --err:#DC2626; --err-soft:#FDECEC; --info:#2563EB; --info-soft:#E8F0FE;
+}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;}
+h1,h2,h3{color:var(--navy);letter-spacing:-.2px}
+.hint{color:var(--muted)}
+header{background:var(--navy);border-bottom:0;box-shadow:0 6px 20px rgba(23,37,84,.16)}
+.logo{color:#fff}
+.logo .mark{background:var(--mint);color:var(--navy)}
+.nav-links button{color:#C9D3EA;border-radius:12px;font-weight:600}
+.nav-links button:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-links button.active{background:rgba(85,205,176,.18);color:#fff;box-shadow:inset 0 -3px 0 var(--mint)}
+.btn{border-radius:12px;font-weight:700;border:1px solid transparent;transition:.15s}
+.btn-primary{background:var(--mint);color:var(--mint-ink);box-shadow:0 6px 16px rgba(85,205,176,.30)}
+.btn-primary:hover{filter:brightness(.97)}
+.btn-ghost{background:#fff;color:var(--navy);border-color:var(--line)}
+.btn-ghost:hover{background:#F2F5FC}
+.cta{background:var(--mint);color:var(--mint-ink);border-radius:14px;font-weight:800;box-shadow:0 8px 20px rgba(85,205,176,.35)}
+.cta:hover{filter:brightness(.97)}
+.mini-btn,.add-btn{border-radius:10px;border-color:var(--line);color:var(--navy);font-weight:700}
+.add-btn{background:var(--brand-soft);color:#0E7C61;border-color:#CBEDE3}
+.del-btn,.mini-del{color:var(--err)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card h2{font-size:19px;font-weight:800}
+.hero{background:linear-gradient(135deg,#172554 0%,#22356b 62%,#2b4a63 100%);border-radius:24px;color:#fff;position:relative;overflow:hidden}
+.hero h1{color:#fff;font-size:32px;line-height:1.3;font-weight:800}
+.hero p{color:#D7DEEF}
+.feature{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.feature .ico{background:var(--brand-soft);color:var(--navy);border-radius:14px}
+.feature h3{color:var(--navy)}
+input,select,textarea{font-family:inherit}
+input[type=text],input[type=number],input[type=email],input[type=password],input[type=date],select,textarea{
+  border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);
+  padding:11px 14px;font-size:15px;min-height:46px;outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(85,205,176,.25)}
+label,.lbl{color:var(--navy);font-weight:700;font-size:13px}
+.p2-tbl,.p3-tbl,.p4-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;background:#fff;border-radius:14px;overflow:hidden}
+.p2-tbl th,.p3-tbl th,.p4-tbl th{background:#F6F8FC;color:var(--muted);font-size:12.5px;font-weight:700;text-align:right;padding:11px 12px;border-bottom:1px solid var(--line)}
+.p2-tbl td,.p3-tbl td,.p4-tbl td{padding:11px 12px;border-bottom:1px solid #EEF2FA}
+.p2-tbl tr:last-child td,.p3-tbl tr:last-child td,.p4-tbl tr:last-child td{border-bottom:0}
+.p1-row,.p2-row,.p3-row,.p4-line{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 2px rgba(23,37,84,.04)}
+.p1-row b,.p2-row b,.p3-row b,.p4-line b,.num,.val,.rowtotal{color:var(--navy);font-variant-numeric:tabular-nums}
+.p1-it,.p1-d,.nm{color:var(--muted)}
+.p3-kpi,.p4-kpi,.dash-total{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+.p3-kpi b,.p4-kpi b,.dash-total b{color:var(--navy);font-size:22px;font-variant-numeric:tabular-nums}
+.p3-kpi span,.p4-kpi span{color:var(--muted);font-size:13px}
+.p1-banner,.ex-banner{background:var(--info-soft);color:#1B3E8F;border:1px solid #D3E1FB;border-radius:14px}
+.p1-banner.ro{background:var(--warn-soft);color:#8A5306;border-color:#F6DFBC}
+.p1-status.ok{color:var(--ok)} .p1-status.err{color:var(--err)} .p1-status.wait{color:var(--muted)}
+.p3-ok{background:var(--ok-soft);color:#0E7C61;border-radius:999px;font-weight:800;font-size:12px;padding:3px 10px}
+.p3-cancelled{background:var(--err-soft);color:#B42323;border-radius:999px;font-weight:800;font-size:12px;padding:3px 10px}
+.p3-review{background:var(--warn-soft);color:#9A5B06;border-radius:999px;font-weight:800;font-size:12px;padding:3px 10px}
+.p3-note,.p4-note{background:var(--warn-soft);color:#8A5306;border-radius:12px;padding:8px 12px;font-size:13px}
+.res-box{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.res-box.profit-good{border-color:#CBEDE3;box-shadow:0 0 0 3px rgba(85,205,176,.16)}
+.res-box.profit-bad{border-color:#F7CFCF;box-shadow:0 0 0 3px rgba(243,111,112,.16)}
+.res-grid .val,.res-grid b{color:var(--navy)}
+.res-grid .pos{color:var(--ok)} .res-grid .neg{color:var(--err)}
+.margin-note{background:var(--brand-soft);color:#0E7C61;border-radius:12px}
+.plan{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.plan.featured,.plan.best{border-color:var(--mint);box-shadow:0 10px 26px rgba(85,205,176,.22)}
+.plan .price{color:var(--navy);font-weight:800}
+.pay-num{color:var(--navy);font-weight:800;font-variant-numeric:tabular-nums}
+.pay-box{background:var(--brand-soft);border:1px solid #CBEDE3;border-radius:16px}
+@media (max-width:720px){
+  header{position:sticky}
+  .nav{min-height:56px;padding:6px 0}
+  .nav-links{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:2px;padding-bottom:4px;scrollbar-width:none}
+  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links button{white-space:nowrap;font-size:13.5px;padding:7px 11px}
+  .hero h1{font-size:24px}
+  .card{border-radius:16px}
+  .p2-tbl,.p3-tbl,.p4-tbl{font-size:13px}
+  .p2-tbl th,.p3-tbl th,.p4-tbl th,.p2-tbl td,.p3-tbl td,.p4-tbl td{padding:9px 8px}
+}
+
+
+/* ===== السايدبار الكحلي في الشاشات المسجلة (كمبيوتر) ===== */
+@media (min-width: 901px){
+  body:has(.page.active:not(#page-home):not(#page-calc):not(#page-subscribe):not(#page-about)) header{
+    position:fixed; inset-block:0; inset-inline-start:0; width:248px; height:100vh;
+    padding:20px 14px; overflow-y:auto; z-index:60; border:0;
+    background:linear-gradient(180deg,#172554 0%,#1b2c5e 100%);
+  }
+  body:has(.page.active:not(#page-home):not(#page-calc):not(#page-subscribe):not(#page-about)) header .nav{
+    display:flex; flex-direction:column; align-items:stretch; gap:14px; min-height:0;
+  }
+  body:has(.page.active:not(#page-home):not(#page-calc):not(#page-subscribe):not(#page-about)) header .logo{
+    color:#fff; padding:0 6px 10px; border-bottom:1px solid rgba(255,255,255,.12); margin-bottom:6px;
+  }
+  body:has(.page.active:not(#page-home):not(#page-calc):not(#page-subscribe):not(#page-about)) header .nav-links{
+    flex-direction:column; align-items:stretch; gap:2px; overflow:visible; justify-content:flex-start;
+  }
+  body:has(.page.active:not(#page-home):not(#page-calc):not(#page-subscribe):not(#page-about)) header .nav-links button{
+    width:100%; text-align:start; padding:10px 14px; border-radius:12px; color:#C9D3EA; font-size:14.5px; box-shadow:none;
+  }
+  body:has(.page.active:not(#page-home):not(#page-calc):not(#page-subscribe):not(#page-about)) header .nav-links button.active{
+    background:rgba(85,205,176,.16); color:#fff; box-shadow:inset -3px 0 0 var(--mint);
+  }
+  body:has(.page.active:not(#page-home):not(#page-calc):not(#page-subscribe):not(#page-about)) main{
+    margin-inline-start:248px; padding:22px 26px;
+  }
+}
+
+/* ===== سدّ الألوان القديمة المتبقية (صفحة الاشتراك) ===== */
+.plan{border-color:var(--line)}
+.plan.best{border-color:var(--mint);box-shadow:0 10px 26px rgba(85,205,176,.22)}
+.plan .badge{background:var(--navy);color:#fff}
+.plan .pname{color:var(--navy)}
+.plan .pprice{color:var(--navy)}
+.plan .pnote{color:var(--muted)}
+.plan ul{color:#33414b}
+.plan ul li::before{color:#0E7C61}
+.plan button{background:var(--mint);color:var(--mint-ink);font-weight:800}
+.pay-box{background:var(--brand-soft);border:1px solid #CBEDE3}
+.pay-num{color:var(--navy)}
+.pay-note{color:#0E7C61}
+
+
+/* --- تثبيت الألوان: حالات الهوفر والتابس والأزرار الصغيرة --- */
+.btn-primary:hover,.cta:hover{background:#49BFA4;color:var(--mint-ink);box-shadow:0 8px 20px rgba(85,205,176,.34)}
+.p2-tabs button.active,.p3-tabs button.active,.p4-tabs button.active{background:var(--mint);color:var(--mint-ink);border-color:var(--mint)}
+.add-btn{background:var(--brand-soft);color:var(--navy);border-color:#CBEDE3}
+.p2-ok,.p3-ok,.p4-paid{color:var(--ok)}
+.p2-low,.p3-cancelled{color:var(--err)}
+.p2-sum,.p3-sum{background:#F1F6FB}
+.p4-total{border-top-color:var(--navy)}
+.p2-tbl th,.p2-tbl td,.p3-tbl th,.p3-tbl td{border-bottom-color:var(--line)}
+.p3-note,.p4-note{color:var(--muted)}
+.p3-kpi>div,.p4-kpi>div{border-color:var(--line)}
+a[onclick*="showForgot"]{color:var(--navy)!important}
+.plan ul li::before{color:var(--navy)}
+.pay-note{color:var(--navy)}
 </style>
 </head>
 <body>
@@ -190,6 +383,8 @@
       <button id="nav-expenses" onclick="showPage('expenses')">المصروفات</button>
       <button id="nav-reports" onclick="showPage('reports')">التقارير</button>
       <button id="nav-account" onclick="showPage('account')">دخول</button>
+      <button id="nav-subscribe" onclick="showPage('subscribe')">الاشتراك</button>
+      <button id="nav-about" onclick="showPage('about')">عن الموقع</button>
     </nav>
   </div>
 </header>
@@ -268,11 +463,12 @@
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
         <div>
           <label for="margin-input">هامش الربح المطلوب %</label>
-          <input id="margin-input" type="number" min="0" max="95" step="1" placeholder="مثال: 30" oninput="onMarginInput()">
+          <input id="margin-input" type="text" inputmode="decimal" autocomplete="off" class="num-in" placeholder="مثال: 30" oninput="onMarginInput()">
+          <p class="hint" id="margin-hint" style="margin:6px 0 0; font-size:12.5px;">الحد الأقصى للهامش 95% — سعر البيع = التكلفة ÷ (1 − الهامش).</p>
         </div>
         <div>
           <label for="price-input">سعر البيع (جنيه)</label>
-          <input id="price-input" type="number" min="0" step="0.25" placeholder="مثال: 65" oninput="onPriceInput()">
+          <input id="price-input" type="text" inputmode="decimal" autocomplete="off" class="num-in" placeholder="مثال: 65" oninput="onPriceInput()">
         </div>
       </div>
     </div>
@@ -299,6 +495,7 @@
     <div class="card">
       <h2><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16.5" rx="2"/><path d="M9 4.5a3 3 0 0 1 6 0"/><line x1="9.5" y1="10.5" x2="14.5" y2="10.5"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg> منتجاتي وأرباحها</h2>
       <p class="hint" id="dash-hint">كل منتجاتك المحفوظة على الجهاز ده. اضغط «تعديل» عشان تفتح المنتج في الحاسبة وتغير فيه.</p>
+      <div id="dash-summary"></div>
       <div id="dash-list"></div>
     </div>
   </section>
@@ -347,6 +544,44 @@
         <div style="margin-top:14px;"><label style="display:inline;"><input type="checkbox" id="rec-show-arch" style="width:auto;"> اعرض المؤرشف</label></div>
         <div id="rec-list" style="margin-top:10px;"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- ========== SUBSCRIBE ========== -->
+  <section id="page-subscribe" class="page">
+    <div class="card">
+      <h2>الاشتراك</h2>
+      <div id="sub-body"></div>
+      <p class="hint" style="margin-top:14px;">ملاحظة: لو احتجت تعيد كلمة السر، رسالة الاستعادة ساعات بتقع في مجلد السبام (Spam) — بص عليه قبل ما تظن إنها ماجاتش.</p>
+    </div>
+  </section>
+
+  <!-- ========== ABOUT / TRUST ========== -->
+  <section id="page-about" class="page">
+    <div class="card">
+      <h2>عن الموقع</h2>
+      <p class="hint">«احسب مكسبك» بتحسب <b>أول منتج مجانًا</b> لأصحاب المشاريع الصغيرة في مصر: كافيهات ومطاعم ومشاريع منزلية — تكلفة المنتج وربحه بدل التخمين. المنتجات اللي بعد كده والأقسام التانية باشتراك.</p>
+
+      <h3>مين اللي بيديره</h3>
+      <p>الموقع بيديره <b>يوسف محمود</b>.</p>
+
+      <h3>بياناتك بتتخزن فين</h3>
+      <p>المنتجات اللي بتحفظها بتتخزن في متصفح جهازك. ولما تسجل دخول، بتتزامن كمان مع قاعدة بيانات سحابية مربوطة بحسابك، عشان تفتحها من أي جهاز. مفيش حد تاني بيشوف بياناتك.</p>
+
+      <h3>نسخة احتياطية</h3>
+      <p>فيه نسخة احتياطية من قاعدة البيانات محفوظة عندنا. لكن لو بتستخدم الموقع من غير حساب، بياناتك على جهازك بس، فلو مسحت بيانات المتصفح هتضيع.</p>
+
+      <h3>الأرقام تقديرية</h3>
+      <p>كل الحسابات مبنية على الأسعار والتكاليف اللي انت بتكتبها، فهي تقدير مفيد للتسعير مش ربح نهائي. الأسعار بتتغير، وفيه حاجات زي الهالك والتوصيل والضرايب ممكن تختلف من وقت للتاني.</p>
+
+      <h3>مفيش إعلانات</h3>
+      <p>أول منتج مجانًا، من غير إعلانات، ومفيش بيع لبياناتك لأي طرف تاني.</p>
+
+      <h3>إحصائيات الزيارات</h3>
+      <p>بنعدّ الزيارات بشكل مجهول عشان نعرف الموقع بيوصل منين: مصدر الزيارة (إنستجرام / واتساب / جوجل / مباشر)، البلد والمدينة التقريبية، ونوع الجهاز. مفيش أسماء ولا إيميلات ولا أرقام IP بتتسجل، ومفيش ربط بين الزيارة وحسابك.</p>
+
+      <h3>تواصل</h3>
+      <p>لو عندك سؤال أو حاجة مش شغالة: <a href="mailto:ana.bosha1998@gmail.com" dir="ltr">ana.bosha1998@gmail.com</a></p>
     </div>
   </section>
 
@@ -400,6 +635,35 @@
         <button class="btn btn-ghost" onclick="doSignup()">حساب جديد</button>
       </div>
       <p class="hint" id="auth-msg" style="margin-top:12px;"></p>
+      <p class="hint" style="margin-top:10px;"><a href="#" onclick="showForgot();return false;" style="color:#0d7a6f; font-weight:700;">نسيت كلمة السر؟</a></p>
+      <p class="hint" style="margin-top:8px;">لو طلبت لينك استعادة كلمة السر، بص في مجلد السبام (Spam) لو مالقيتش الرسالة في الإنبوكس.</p>
+    </div>
+
+    <div class="card" id="auth-forgot" style="display:none;">
+      <h2>استعادة كلمة السر</h2>
+      <p class="hint">اكتب الإيميل اللي سجلت بيه، وهنبعتلك لينك تعمل منه كلمة سر جديدة.</p>
+      <label for="forgot-email">الإيميل</label>
+      <input id="forgot-email" type="email" placeholder="example@mail.com" style="direction:ltr; text-align:right;">
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="doForgot()">ابعتلي لينك الاستعادة</button>
+        <button class="btn btn-ghost" onclick="hideForgot()">رجوع</button>
+      </div>
+      <p class="hint" id="forgot-msg" style="margin-top:12px;"></p>
+      <p class="hint" style="margin-top:8px;">لو الرسالة ماجاتش في الإنبوكس، بص في مجلد السبام (Spam) — ساعات الفلتر بيحطها هناك.</p>
+    </div>
+
+    <div class="card" id="auth-newpass" style="display:none;">
+      <h2>كلمة سر جديدة</h2>
+      <p class="hint">اكتب كلمة السر الجديدة مرتين، وبعد كده هتفضل مسجل دخولك على طول.</p>
+      <label for="newpass-1">كلمة السر الجديدة</label>
+      <input id="newpass-1" type="password" placeholder="٦ حروف أو أكتر" style="direction:ltr; text-align:right;">
+      <div style="height:10px"></div>
+      <label for="newpass-2">اكتبها تاني</label>
+      <input id="newpass-2" type="password" placeholder="٦ حروف أو أكتر" style="direction:ltr; text-align:right;">
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="doSetPassword()">احفظ كلمة السر</button>
+      </div>
+      <p class="hint" id="newpass-msg" style="margin-top:12px;"></p>
     </div>
     <div class="card" id="auth-logged-in" style="display:none;">
       <h2><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg> حسابك</h2>
@@ -420,10 +684,11 @@
 
 <footer id="foot-note">احسب مكسبك © 2026 · وضع الضيف: بياناتك متسجلة على جهازك فقط</footer>
 
-<script src="js/p0-calc.js?v=62"></script>
+<script src="js/p0-calc.js?v=78"></script>
 <script src="js/p1.js?v=54"></script>
 <script src="js/p2.js?v=58"></script>
-<script src="js/p3b.js"></script>
+<script src="js/p3b.js?v=61"></script>
 <script src="js/p4.js?v=54"></script>
+<script src="js/p5-pwa.js?v=81"></script>
 </body>
 </html>
