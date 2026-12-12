@@ -5,6 +5,7 @@
   const $ = id => document.getElementById(id);
   const sb = () => window.__e7sb || null;
   const T = { custs:[], sales:[], items:[], rets:[], pays:[], accs:[], prods:[], loaded:false, tab:'sale', open:null, sum:null, pnl:null, from:'', to:'' };
+  let flash = '';
   const today = () => new Date(new Date().toLocaleString('en-US', { timeZone:'Africa/Cairo' })).toISOString().slice(0, 10);
   const monthStart = () => { const d = today(); return d.slice(0, 8) + '01'; };
   const conds = { good:'صالح', damaged:'غير صالح (تالف)' };
@@ -117,7 +118,7 @@
         if(pv < t.tot && !cust.value){ setStatus(st, 'err', 'البيع الآجل لازم يكون ليه عميل'); return; }
         if(pv > t.tot){ setStatus(st, 'err', 'المدفوع أكبر من إجمالي البيع'); return; }
         const ok = await runOp(st, saleKey, key => sb().rpc('record_sale', { p_business:S.biz, p_branch:null, p_customer:cust.value || null, p_date:date.value || null, p_items:its, p_discount:t.d, p_note:note.value || null, p_account:acc.value || null, p_paid:pv, p_key:key }), refresh);
-        if(ok){ draft = [{ pid:'', qty:'1', price:'' }]; paint(); }
+        if(ok){ flash = 'تم حفظ البيع ✓ — ' + fmtM(t.tot) + ' ج'; draft = [{ pid:'', qty:'1', price:'' }]; T.tab = 'sale'; render(); }
       } } })]), st]));
     paint();
   }
@@ -294,7 +295,11 @@
     let busy = false;
     const newKey = () => { if(!busy) draftKey = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); };
     function total(){ return money(prods.reduce((a, p) => a + num(qs[p.id] ? qs[p.id].value : 0) * priceOf(p), 0)); }
-    function paintSum(){ const t = total(); clear(tot); tot.appendChild(el('div', { text:'إجمالي مبيعات اليوم: ' + fmtM(t) + ' ج' })); tot.appendChild(el('div', { class:'p3-note', text: cashAcc ? ('الدفع كاش على «' + cashAcc.name + '»، والمخزن بيتخصم لوحده على حسب وصفة كل منتج.') : 'مفيش خزنة متاحة، سجّل خزنة الأول عشان الفلوس تتحسب.' })); }
+    function recordedToday(){ return money(T.sales.filter(s => s.status !== 'cancelled' && s.business_date === today()).reduce((a, s) => a + num(s.total) - T.rets.filter(r => r.sale_id === s.id).reduce((b, r) => b + num(r.refund_total), 0), 0)); }
+    function paintSum(){ const t = total(), rec = recordedToday(); clear(tot);
+      tot.appendChild(el('div', { id:'day-recorded', text:'إجمالي مبيعات اليوم المسجلة: ' + fmtM(rec) + ' ج' }));
+      tot.appendChild(el('div', { id:'day-draft', text:'الكميات اللي فوق لسه ما اتحفظتش: ' + fmtM(t) + ' ج' }));
+      tot.appendChild(el('div', { class:'p3-note', text: cashAcc ? ('الدفع كاش على «' + cashAcc.name + '»، والمخزن بيتخصم لوحده على حسب وصفة كل منتج.') : 'مفيش خزنة متاحة، سجّل خزنة الأول عشان الفلوس تتحسب.' })); }
     if(!prods.length){ rows.appendChild(el('div', { class:'p3-note', text:'مفيش منتجات محفوظة. احسب منتج واحفظه الأول من «حاسبة التكلفة» أو «منتجاتي».' })); }
     prods.forEach(p => {
       const q = inp('number', '0', { min:0, step:'any', value:'0', id:'day-qty-' + p.id });
@@ -343,8 +348,9 @@
         hideReview();
         Object.keys(qs).forEach(k => { qs[k].value = '0'; });
         paintSum();
-        setStatus(st, 'ok', 'تم حفظ مبيعات اليوم: ' + fmtM(t) + ' ج');
         try { await load(); } catch(e) {}
+        paintSum();
+        setStatus(st, 'ok', 'تم حفظ مبيعات اليوم: ' + fmtM(t) + ' ج');
       } catch(e) {
         setStatus(st, 'err', 'الاتصال اتقطع قبل ما نوصل التأكيد. اضغط «تأكيد الحفظ» تاني — نفس البيعة، مش هتتسجل مرتين.');
       } finally {
@@ -363,6 +369,7 @@
     root.appendChild(bar);
     if(S.status === 'read_only') root.appendChild(el('div', { class:'p1-banner ro', text:'المشروع في وضع القراءة فقط.' }));
     tabs.find(t => t[0] === T.tab)[2](root);
+    if(flash){ const f = el('div', { id:'p3-flash' }); setStatus(f, 'ok', flash); root.insertBefore(f, bar.nextSibling); flash = ''; }
   }
   async function onShow(p){
     if(p !== 'sales') return;

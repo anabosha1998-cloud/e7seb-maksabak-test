@@ -16,25 +16,60 @@
   ];
   // the price is typed as what one purchase unit costs: kilo for dry, liter for liquids, piece for count
   const BIG = {m:'kg', v:'l', c:'pc'};
+  // أقل من ٥ قروش في السطر = رقم صغير جداً يستاهل تنبيه (تنبيه بس، مش منع)
+  const NEAR_ZERO = 0.05;
   const unitOf = k => UNITS.find(u=>u.k===k) || UNITS[0];
   const bigOf = qu => BIG[unitOf(qu).fam];
 
-  /* ---------- numbers: accept Arabic-Indic digits instead of silently dropping them ---------- */
-  function normalizeDigits(str){
+  /* ---------- numbers: Arabic-Indic digits, and a comma read as a decimal separator only when it is clear ---------- */
+  const NUM_AMBIG = 'فواصل الآلاف مش مدعومة. اكتب الرقم كامل بفاصلة عشرية واحدة.';
+  function cleanDigits(str){
     return String(str==null?'':str)
       .replace(/[\u0660-\u0669]/g, d=>String(d.charCodeAt(0)-0x0660))
       .replace(/[\u06F0-\u06F9]/g, d=>String(d.charCodeAt(0)-0x06F0))
-      .replace(/\u066B/g,'.')
-      .replace(/[\u066C\u060C,\s\u00A0]/g,'');
+      .replace(/\u066B/g,'.')      // ٫ الفاصل العشري العربي
+      .replace(/\u066C/g,',')      // ٬ فاصل الألاف: بيفضل فاصلة، مش بيتشال
+      .replace(/\u060C/g,',')      // ، الفاصلة العربية: تتحول لفاصلة عادية وتتفحص، مش تتشال
+      .replace(/[\s\u00A0]/g,'');
+  }
+  // 12,5 -> 12.5 | ١٢٫٥ -> 12.5 | 12.5 -> 12.5
+  // 1,000 و 1,234.5 و 1.234.567 و 12.3.4 -> ملتبس (فواصل آلاف أو فاصلتين، مفيش تخمين)
+  function parseNum(raw){
+    let s = cleanDigits(raw).replace(/[^0-9.,-]/g,'');
+    const neg = s.charAt(0)==='-';
+    s = s.replace(/-/g,'');
+    const dots = (s.match(/\./g)||[]).length;
+    const commas = (s.match(/,/g)||[]).length;
+    if(!dots && !commas) return {ok:true, text:(neg?'-':'')+s};
+    if(dots && commas) return {ok:false};          // فاصلتين مختلفين في نفس الرقم
+    if(dots>1 || commas>1) return {ok:false};      // 12.3.4 / 1.234.567: الفواصل بتتفحص قبل أي تطبيع، فمفيش فاصلة بتتشال وتسيب رقم تاني
+    const parts = s.split(dots ? '.' : ',');
+    const before = parts[0] || '0';
+    const after  = parts[1] || '';
+    // فاصلة واحدة بعدها ٣ أرقام بالظبط وقبلها ١-٣ أرقام = فاصل ألاف، مش فاصل عشري
+    if(commas && /^\d{1,3}$/.test(parts[0]) && /^\d{3}$/.test(after)) return {ok:false};
+    return {ok:true, text:(neg?'-':'')+before+'.'+after};
+  }
+  function numMsgSlot(el){
+    const host = el.parentElement;
+    if(!host) return null;
+    for(const c of host.children){ if(c.classList && c.classList.contains('num-msg')) return c; }
+    return null;
+  }
+  function showNumMsg(el, text){
+    let m = numMsgSlot(el);
+    if(!text){ if(m) m.remove(); return; }
+    if(!m){ m = document.createElement('span'); m.className = 'num-msg'; el.insertAdjacentElement('afterend', m); }
+    m.textContent = text;
   }
   window.numNormalize = function(el){
     if(!el) return;
     const before = el.value;
-    let v = normalizeDigits(before);
+    let v = cleanDigits(before);
     const neg = v.charAt(0)==='-';
-    v = v.replace(/[^0-9.]/g,'');
-    const dot = v.indexOf('.');
-    if(dot>=0) v = v.slice(0,dot+1) + v.slice(dot+1).replace(/\./g,'');
+    v = v.replace(/[^0-9.,]/g,'');
+    // الفواصل بتفضل زي ما اتكتبت: parseNum هو اللي يقول صح ولا ملتبس،
+    // عشان 12.3.4 مايتحولش لـ12.34 من غير ما حد ياخد باله
     if(neg && v) v = '-'+v;
     if(v!==before){
       let caret = null;
@@ -45,8 +80,12 @@
         try{ el.setSelectionRange(pos,pos); }catch(e){}
       }
     }
+    const p = parseNum(el.value);
+    el.classList.toggle('num-bad', !p.ok);
+    if(p.ok) delete el.dataset.numBad; else el.dataset.numBad = '1';
+    showNumMsg(el, p.ok ? '' : NUM_AMBIG);
   };
-  function numVal(v){ const n = parseFloat(normalizeDigits(v)); return isFinite(n) ? n : 0; }
+  function numVal(v){ const p = parseNum(v); const n = p.ok ? parseFloat(p.text) : 0; return isFinite(n) ? n : 0; }
   function round2(n){ const v = Number(n); return isFinite(v) ? Math.round(v*100)/100 : 0; }
   function unitOptions(sel){
     return UNITS.map(u=>'<option value="'+u.k+'"'+(u.k===sel?' selected':'')+'>'+u.label+'</option>').join('');
@@ -65,6 +104,9 @@
   (function(){
     const st = document.createElement('style');
     st.textContent = 'table.items .unit-cell{white-space:nowrap}'
+      + ' input.num-bad{border-color:#c0392b !important;background:#fdf1f1}'
+      + ' .num-msg{display:block;white-space:normal;word-break:break-word;font-size:10.5px;line-height:1.45;color:#c0392b;margin-top:3px;text-align:right;font-weight:600}'
+      + ' table.items .rowtotal.unit-warn{color:#c0392b;font-size:13px}'
       + 'table.items .unit-cell input{display:block;box-sizing:border-box;width:100%;min-width:0}'
       + 'table.items .unit-cell select{display:block;box-sizing:border-box;width:100%;margin-top:3px;font-size:11.5px;padding:2px 2px;border:1px solid #d5dde3;border-radius:6px;background:#fff;color:#33414b}'
       + 'table.items .pu-hint{display:block;font-size:11px;color:#6b7c86;margin-top:3px;white-space:nowrap}'
@@ -173,11 +215,16 @@
       // money stays at piastre precision, so the lines on screen always add up to the total on screen
       const total = round2(qEl ? price * qty * unitOf(qu).f / unitOf(pu).f : price);
       const tEl = tr.querySelector('.rowtotal');
+      const badCell = tr.querySelector('.num-bad');
       if(qEl){
-        tEl.classList.remove('unit-bad');
-        if(price>0 && qty>0 && total===0){
+        tEl.classList.remove('unit-bad','unit-warn');
+        if(badCell){
           tEl.classList.add('unit-bad');
-          tEl.innerHTML = '0 ج<br><span style="font-size:10.5px">متأكد من الوحدة؟ <a href="#" onclick="usePiece(this);return false" style="color:#c0392b;font-weight:700;text-decoration:underline">خليها قطعة</a></span>';
+          tEl.textContent = '—';
+        } else if(price>0 && qty>0 && total < NEAR_ZERO){
+          // مبلغ صغير جداً: تنبيه واقتراح تبديل الوحدة بضغطة، من غير منع ولا تغيير لمعادلة التحويل
+          tEl.classList.add('unit-warn');
+          tEl.innerHTML = fmt(total)+' ج<br><span style="font-size:10.5px">المبلغ صغير جداً. متأكد من الوحدة؟ <a href="#" onclick="usePiece(this);return false" style="color:#c0392b;font-weight:700;text-decoration:underline">خليها قطعة</a></span>';
         } else {
           tEl.textContent = fmt(total)+' ج';
         }
@@ -197,6 +244,18 @@
     const ings = readRows('ing');
     const packs = readRows('pack');
     const exps  = readRows('exp');
+
+    // رقم ملتبس بيترفض بشكل ظاهر: مفيش إجمالي بيطلع من تخمين
+    if(document.querySelector('.num-bad')){
+      calcState = {cost:0, price:0, profit:null, margin:null};
+      const rcEl = document.getElementById('r-cost'), rpEl = document.getElementById('r-price'),
+            rfEl = document.getElementById('r-profit'), rmEl = document.getElementById('r-margin');
+      rcEl.textContent = '—'; rpEl.textContent = '—'; rfEl.textContent = '—'; rmEl.textContent = '—';
+      rpEl.classList.add('val-sm'); rfEl.classList.add('val-sm');
+      document.getElementById('r-profit-box').classList.remove('profit-good','profit-bad');
+      document.getElementById('r-note').textContent = 'فيه خانة فيها رقم مش واضح (معلّمة بالأحمر). فواصل الآلاف مش مدعومة، واكتب فاصلة عشرية واحدة بس. صلّحها عشان نحسب.';
+      return;
+    }
     const cost = round2([...ings,...packs,...exps].reduce((s,r)=>s+r.total,0));
 
     const mInput = document.getElementById('margin-input');
@@ -204,7 +263,7 @@
     let price = Math.max(0, numVal(pInput.value));
 
     if(marginTouched && mInput.value!=='' && cost>0){
-      const m = Math.min(95, Math.max(0, parseFloat(mInput.value)||0));
+      const m = Math.min(95, Math.max(0, numVal(mInput.value)));
       price = cost/(1-m/100);
       pInput.value = Math.round(price*100)/100;
     } else if(!marginTouched && pInput.value!=='' && cost>0){
@@ -222,7 +281,7 @@
     const priceEl = document.getElementById('r-price');
     const profitEl = document.getElementById('r-profit');
     priceEl.textContent = price>0 ? fmt(price)+' ج' : 'لسه محددتش السعر';
-    profitEl.textContent = price>0 ? fmt(profit)+' ج' : 'لسه محددتش السعر';
+    profitEl.textContent = price>0 ? fmt(profit)+' ج' : '—';
     priceEl.classList.toggle('val-sm', !(price>0));
     profitEl.classList.toggle('val-sm', !(price>0));
     document.getElementById('r-margin').textContent = price>0 ? (Math.round(margin*10)/10)+'%' : '—';
@@ -242,7 +301,7 @@
     const el = document.getElementById('margin-input');
     if(el){
       numNormalize(el);
-      const v = el.value==='' ? null : parseFloat(el.value);
+      const v = el.value==='' ? null : numVal(el.value);
       if(v!==null && !isNaN(v)){
         if(v>95){ el.value = '95'; setMarginHint('أقصى هامش مسموح 95%، فخليناه 95%.'); }
         else if(v<0){ el.value = '0'; setMarginHint(''); }
@@ -279,6 +338,7 @@
   window.saveProduct = async function(){
     const name = document.getElementById('prod-name').value.trim();
     if(!name){ alert('اكتب اسم المنتج الأول 👆'); document.getElementById('prod-name').focus(); return; }
+    if(document.querySelector('.num-bad')){ alert(NUM_AMBIG); return; }
     if(calcState.cost<=0){ alert('ضيف مكونات أو تكاليف الأول عشان نقدر نحسب.'); return; }
     const rec = {
       id: editingId || ('p'+Date.now()),
@@ -400,7 +460,7 @@
           <div class="meta">التكلفة: ${fmt(p.cost)} ج · سعر البيع: ${isFinite(Number(p.price))&&Number(p.price)>0 ? fmt(p.price)+' ج' : 'لسه محددتش'}</div>
         </div>
         <div class="nums">
-          <div class="p ${cls}">${_ok ? ('الربح: '+fmt(p.profit)+' ج ('+(isFinite(_m)?Math.round(_m*10)/10:0)+'%)') : 'لسه محددتش السعر'}</div>
+          <div class="p ${cls}">${_ok ? ('الربح: '+fmt(p.profit)+' ج ('+(isFinite(_m)?Math.round(_m*10)/10:0)+'%)') : 'الربح: —'}</div>
           <div style="margin-top:6px;">
             ${_ok ? '' : '<button class="mini-btn mini-edit" onclick="needPrice(\''+safeId(p.id)+'\')">حدد السعر</button>'}
             <button class="mini-btn mini-edit" onclick="editProduct('${safeId(p.id)}')"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg> تعديل</button>
