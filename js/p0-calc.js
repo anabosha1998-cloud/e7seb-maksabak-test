@@ -219,8 +219,12 @@
     calcState = {cost, price, profit: price>0 ? profit : null, margin: price>0 ? margin : null};
 
     document.getElementById('r-cost').textContent = fmt(cost)+' ج';
-    document.getElementById('r-price').textContent = price>0 ? fmt(price)+' ج' : 'لسه محددتش السعر';
-    document.getElementById('r-profit').textContent = price>0 ? fmt(profit)+' ج' : 'لسه محددتش السعر';
+    const priceEl = document.getElementById('r-price');
+    const profitEl = document.getElementById('r-profit');
+    priceEl.textContent = price>0 ? fmt(price)+' ج' : 'لسه محددتش السعر';
+    profitEl.textContent = price>0 ? fmt(profit)+' ج' : 'لسه محددتش السعر';
+    priceEl.classList.toggle('val-sm', !(price>0));
+    profitEl.classList.toggle('val-sm', !(price>0));
     document.getElementById('r-margin').textContent = price>0 ? (Math.round(margin*10)/10)+'%' : '—';
 
     const box = document.getElementById('r-profit-box');
